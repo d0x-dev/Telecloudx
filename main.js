@@ -114,6 +114,7 @@ function createWindow() {
   const isLight = config.theme === 'light';
   win = new BrowserWindow({
     width: 1140, height: 740, minWidth: 760, minHeight: 560,
+    frame: false,
     backgroundColor: isLight ? '#f4f4f5' : '#000000',
     darkTheme: !isLight,
     title: 'Telecloudx',
@@ -293,6 +294,14 @@ ipcMain.handle('setTheme', wrap((theme) => {
   if (win && !win.isDestroyed()) win.setBackgroundColor(t === 'light' ? '#f4f4f5' : '#000000');
   return t;
 }));
+ipcMain.handle('windowMinimize', wrap(() => { if (win && !win.isDestroyed()) win.minimize(); return true; }));
+ipcMain.handle('windowMaximize', wrap(() => {
+  if (!win || win.isDestroyed()) return false;
+  if (win.isMaximized()) win.unmaximize();
+  else win.maximize();
+  return win.isMaximized();
+}));
+ipcMain.handle('windowClose', wrap(() => { if (win && !win.isDestroyed()) win.close(); return true; }));
 ipcMain.handle('sair', wrap(async () => { await engine.logout(); }));
 ipcMain.handle('abrirDados', wrap(() => shell.openPath(dataDir)));
 ipcMain.handle('validarChaveApi', wrap((id, hash) => validarChave(id, hash)));

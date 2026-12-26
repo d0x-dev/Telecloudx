@@ -7,6 +7,7 @@ const canais = [
   'limparPrevias', 'cancelarTransferencia', 'montar', 'desmontar', 'instalarWinfsp', 'abrirUnidade', 'letras', 'backup',
   'conversas', 'salvarSync', 'sincronizar', 'buscarMudancas', 'reativarPasta', 'esquecerPasta',
   'backupInfo', 'backupSaveConfig', 'backupPickFolder', 'backupRemoveFolder', 'backupStart', 'backupCancel', 'setTheme',
+  'windowMinimize', 'windowMaximize', 'windowClose',
   'sair', 'abrirDados', 'opcoes', 'salvarOpcoes', 'escolherPastaCache', 'validarChaveApi',
   'salvarChaveApi', 'limparChaveApi', 'cifraLigar', 'cifraDesligar', 'cifraDesbloquear', 'cifraTrocar',
   'verificarAtualizacao', 'ignorarAtualizacao', 'abrirAtualizacao',

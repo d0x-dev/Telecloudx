@@ -119,9 +119,12 @@ body {
   background: var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   transition: background-color 280ms var(--ease-out), color 220ms var(--ease-out);
 }
+button, input, select, textarea, label, a { -webkit-app-region: no-drag; }
 code {
   font-family: var(--mono);
   font-size: 11.5px;
@@ -170,28 +173,111 @@ code {
   100% { transform: translate3d(28px, -18px, 0) scale(1.06); }
 }
 
-/* ---------- Floating login theme switch ---------- */
+/* ---------- macOS-style frameless titlebar (matches itune-desktop) ---------- */
+.desktop-titlebar {
+  position: relative;
+  z-index: 50;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: var(--surface-sidebar);
+  backdrop-filter: blur(32px) saturate(170%);
+  -webkit-backdrop-filter: blur(32px) saturate(170%);
+  border-bottom: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--highlight);
+  -webkit-app-region: drag;
+  user-select: none;
+  transition: background-color 260ms var(--ease-out), border-color 220ms var(--ease-out);
+}
+.desktop-title {
+  font-size: 11.5px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+  pointer-events: none;
+  user-select: none;
+}
+.mac-window-controls,
+.titlebar-balance {
+  width: 76px;
+  display: flex;
+  align-items: center;
+}
+.mac-window-controls {
+  gap: 8px;
+  -webkit-app-region: no-drag;
+}
+.titlebar-balance {
+  justify-content: flex-end;
+  -webkit-app-region: no-drag;
+}
+.mac-window-button {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 140ms var(--ease-out), filter 140ms var(--ease-out);
+}
+.mac-window-button:active { transform: scale(0.92); }
+.mac-window-button.close { background: #ff5f57; }
+.mac-window-button.minimize { background: #febc2e; }
+.mac-window-button.fullscreen { background: #28c840; }
+.mac-window-controls:hover .mac-window-button::before,
+.mac-window-controls:hover .mac-window-button::after {
+  content: "";
+  position: absolute;
+  background: rgba(67, 30, 27, 0.76);
+  border-radius: 2px;
+}
+.mac-window-controls:hover .mac-window-button.close::before,
+.mac-window-controls:hover .mac-window-button.close::after {
+  width: 7px;
+  height: 1.2px;
+  left: 3px;
+  top: 5.9px;
+}
+.mac-window-controls:hover .mac-window-button.close::before { transform: rotate(45deg); }
+.mac-window-controls:hover .mac-window-button.close::after { transform: rotate(-45deg); }
+.mac-window-controls:hover .mac-window-button.minimize::before {
+  width: 7px;
+  height: 1.2px;
+  left: 3px;
+  top: 5.9px;
+}
+.mac-window-controls:hover .mac-window-button.fullscreen::before {
+  width: 6px;
+  height: 6px;
+  left: 3.5px;
+  top: 3.5px;
+  background: transparent;
+  border: 1.2px solid rgba(21, 83, 31, 0.9);
+  border-radius: 1.5px;
+}
+
+/* ---------- Login theme switch in titlebar right slot ---------- */
 .theme-float {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 40;
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--border-strong);
   background: var(--surface-glass);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
   color: var(--ink);
   cursor: pointer;
-  box-shadow: var(--shadow-soft), inset 0 1px 0 var(--highlight);
+  box-shadow: inset 0 1px 0 var(--highlight);
   transition: transform 160ms var(--ease-out), background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
 }
-.theme-float svg { width: 17px; height: 17px; }
+.theme-float svg { width: 14px; height: 14px; }
 body:not(.signed-out) .theme-float { display: none; }
 [data-theme="dark"] .theme-float .icon-moon { display: none; }
 [data-theme="light"] .theme-float .icon-sun { display: none; }
@@ -200,9 +286,10 @@ body:not(.signed-out) .theme-float { display: none; }
 .app-shell {
   position: relative;
   z-index: 1;
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
-  height: 100vh;
   width: 100%;
   padding: 10px;
   gap: 10px;
@@ -502,14 +589,16 @@ h2 { margin: 0; font-size: 13.5px; font-weight: 650; letter-spacing: -0.015em; }
   flex-wrap: wrap;
 }
 .head-actions { display: flex; align-items: center; gap: 10px; }
-.inline-switch {
+label.inline-switch {
   display: inline-flex;
+  flex-direction: row;
   align-items: center;
   gap: 8px;
   font-size: 12.5px;
   font-weight: 550;
   color: var(--ink-2);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 /* Monochrome pill chips */
@@ -617,19 +706,26 @@ select option { background: var(--surface); color: var(--ink); }
 }
 .toolbar-row input { flex: 1 1 180px; }
 
-/* iOS Toggle Switch (monochrome) */
+/* iOS Toggle Switch (monochrome, locked 40x23 pill in any flex container) */
 .ios-toggle {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
+  display: inline-block;
   width: 40px;
+  min-width: 40px;
+  max-width: 40px;
   height: 23px;
-  flex: 0 0 40px;
+  min-height: 23px;
+  max-height: 23px;
+  flex: 0 0 auto;
   border-radius: 99px;
   background: var(--toggle-off);
   border: 1px solid var(--border);
   cursor: pointer;
   margin: 0;
+  padding: 0;
+  vertical-align: middle;
   transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out);
 }
 .ios-toggle::after {
@@ -1032,7 +1128,7 @@ summary {
   color: var(--ink-2);
   white-space: pre-wrap;
   word-break: break-word;
-  height: calc(100vh - 140px);
+  height: calc(100vh - 180px);
   overflow-y: auto;
 }
 

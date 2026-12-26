@@ -240,7 +240,13 @@ function render(s) {
   syncAllThumbs();
 }
 
-// ---------- navigation & theme events ----------
+// ---------- navigation, window controls & theme events ----------
+$('btWinClose').onclick = () => api.windowClose();
+$('btWinMinimize').onclick = () => api.windowMinimize();
+$('btWinMaximize').onclick = () => api.windowMaximize();
+$('desktopTitlebar').addEventListener('dblclick', (e) => {
+  if (!e.target.closest('button')) api.windowMaximize();
+});
 document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => goToScreen(b.dataset.tela)));
 $('btThemeDark').onclick = () => switchTheme('dark');
 $('btThemeLight').onclick = () => switchTheme('light');

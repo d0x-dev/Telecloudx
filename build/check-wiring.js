@@ -36,6 +36,9 @@ const checks = {
   'ipc backupPickFolder': /ipcMain\.handle\('backupPickFolder'/.test(main),
   'ipc backupStart': /ipcMain\.handle\('backupStart'/.test(main),
   'ipc setTheme': /ipcMain\.handle\('setTheme'/.test(main),
+  'frameless mac window': /frame:\s*false/.test(main) && /ipcMain\.handle\('windowMinimize'/.test(main) && /ipcMain\.handle\('windowMaximize'/.test(main) && /ipcMain\.handle\('windowClose'/.test(main),
+  'preload exposes window controls': ['windowMinimize:', 'windowMaximize:', 'windowClose:'].every((k) => preload.includes(k)),
+  'stub-preload knows window controls': ['windowMinimize', 'windowMaximize', 'windowClose'].every((k) => stub.includes(k)),
   'preload exposes backup & theme fns': ['backupSaveConfig:', 'backupPickFolder:', 'backupStart:', 'backupCancel:', 'setTheme:']
     .every((k) => preload.includes(k)),
   'stub-preload knows backup & theme fns': ['backupSaveConfig', 'backupPickFolder', 'backupStart', 'backupCancel', 'setTheme']

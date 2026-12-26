@@ -98,7 +98,7 @@ jobs:
           }
 
       - name: Build Windows installer and portable EXE
-        run: npx electron-builder --win nsis portable
+        run: npx electron-builder --win nsis portable --publish never
 
       - name: Verify packaged app.asar
         run: node build/verify-asar.js

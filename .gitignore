@@ -1,0 +1,23 @@
+# Build outputs and dependencies
+node_modules/
+dist/
+dist-public/
+*.log
+
+# Secrets / local data (never commit)
+.env
+.env.local
+.apikey.txt
+src/chave-api.dat
+dados/
+Telecloudx-dados/
+
+# Downloaded binaries (fetched during CI build or manually)
+vendor/rclone.exe
+vendor/winfsp.msi
+
+# Local editor/tool settings
+.claude/
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,105 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "*.md"
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - "*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-exe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-exe:
+    name: Windows EXE
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download rclone and WinFsp binaries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path vendor | Out-Null
+
+          $rcloneZip = "$env:TEMP\rclone-windows-amd64.zip"
+          $rcloneUrl = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-windows-amd64.zip"
+          curl.exe -fsSL --retry 3 -o $rcloneZip $rcloneUrl
+          Expand-Archive -Path $rcloneZip -DestinationPath "$env:TEMP\rclone-extract" -Force
+          $rcloneExe = Get-ChildItem -Path "$env:TEMP\rclone-extract" -Recurse -Filter "rclone.exe" | Select-Object -First 1
+          if (-not $rcloneExe) { throw "rclone.exe not found inside archive" }
+          Copy-Item -Path $rcloneExe.FullName -Destination "vendor\rclone.exe" -Force
+
+          $winfspUrl = "https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi"
+          curl.exe -fsSL --retry 3 -o "vendor\winfsp.msi" $winfspUrl
+
+          Get-Item "vendor\rclone.exe", "vendor\winfsp.msi" | Select-Object Name, Length
+
+      - name: Embed Telegram API credentials from secrets
+        shell: pwsh
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TELEGRAM_API_ID) -or [string]::IsNullOrWhiteSpace($env:TELEGRAM_API_HASH)) {
+            throw "Missing TELEGRAM_API_ID or TELEGRAM_API_HASH repository secret. Add both under Settings -> Secrets and variables -> Actions."
+          }
+          node build/definir-chave.js $env:TELEGRAM_API_ID $env:TELEGRAM_API_HASH
+
+      - name: Run wiring check and offline unit tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node build/check-wiring.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $tests = @(
+            'test/test-envio-cifra.js',
+            'test/test-sync.js',
+            'test/test-pastas.js',
+            'test/test-login-cache.js',
+            'test/test-icones.js',
+            'test/test-parent-folder.js',
+            'test/test-atualizacao.js',
+            'test/test-cancel.js'
+          )
+          foreach ($t in $tests) {
+            node $t
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Build Windows installer and portable EXE
+        run: npx electron-builder --win nsis portable
+
+      - name: Verify packaged app.asar
+        run: node build/verify-asar.js
+
+      - name: Upload EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telecloudx-windows-exe
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 30

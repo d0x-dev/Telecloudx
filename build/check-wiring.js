@@ -44,10 +44,12 @@ const checks = {
   'stub-preload knows backup & theme fns': ['backupSaveConfig', 'backupPickFolder', 'backupStart', 'backupCancel', 'setTheme']
     .every((k) => stub.includes(k)),
   'no yellow beta banner': !/aviso beta/.test(html) && !/ffd60a|ffc94d|f7e38d/i.test(fs.readFileSync(path.join(root, 'renderer', 'style.css'), 'utf8')),
-  'preload exposes update fns': ['verificarAtualizacao:', 'ignorarAtualizacao:', 'abrirAtualizacao:']
+  'preload exposes update fns': ['verificarAtualizacao:', 'ignorarAtualizacao:', 'abrirAtualizacao:', 'updatesCheck:', 'updatesDownload:', 'updatesInstall:', 'aoProgressoAtualizacao:']
     .every((k) => preload.includes(k)),
-  'stub-preload knows update fns': ['verificarAtualizacao', 'ignorarAtualizacao', 'abrirAtualizacao']
+  'stub-preload knows update fns': ['verificarAtualizacao', 'ignorarAtualizacao', 'abrirAtualizacao', 'updatesCheck', 'updatesDownload', 'updatesInstall', 'aoProgressoAtualizacao']
     .every((k) => stub.includes(k)),
+  'ipc full updater': ['updatesGetInfo', 'updatesCheck', 'updatesDownload', 'updatesInstall', 'updatesOpenReleases', 'updatesOpenRepository']
+    .every((k) => main.includes(`ipcMain.handle('${k}'`)),
   // the update banner may only ever open this project's own release page
   'update link restricted': /url\.startsWith\(`https:\/\/github\.com\/\$\{atualizacao\.REPO\}\/releases\//.test(main),
   'no youtube link': !/youtube|YT_URL|abrirLink/i.test(main + js + html),

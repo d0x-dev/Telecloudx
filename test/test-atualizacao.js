@@ -80,5 +80,48 @@ ok('avaliar: offers only newer versions, honours "skip this version", rebuilds a
   }
   ok('buscarRelease: rejects draft/prerelease/unparseable tags and falls back to the tag url', true);
 
+  // --- full in-app updater (iTune Desktop parity) ---------------------------------------------
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  assert.strictEqual(A.compareVersions('v0.12.0', '0.11.1'), 1);
+  assert.strictEqual(A.compareVersions('0.11.1', '0.11.1'), 0);
+  assert.strictEqual(A.isInstallerAsset('Telecloudx-0.12.0-setup.exe'), true);
+  assert.strictEqual(A.isInstallerAsset('Telecloudx-0.12.0-portable.exe'), false);
+  const picked = A.findPlatformUpdateAsset([
+    { name: 'Telecloudx-0.12.0-portable.exe', size: 10 },
+    { name: 'Telecloudx-0.12.0-setup.exe', size: 20 },
+  ], 'win32');
+  assert.strictEqual(picked.name, 'Telecloudx-0.12.0-setup.exe');
+  ok('compareVersions & findPlatformUpdateAsset pick Windows setup installer', true);
+
+  const fakeReleases = [
+    { tag_name: 'v0.12.0-beta.1', name: 'Beta', draft: false, prerelease: true, assets: [] },
+    { tag_name: 'v0.12.0', name: 'Obsidian', body: 'Notes', draft: false, prerelease: false, published_at: '2026-12-26T00:00:00Z', html_url: 'https://github.com/d0x-dev/Telecloudx/releases/tag/v0.12.0', assets: [
+      { name: 'Telecloudx-0.12.0-setup.exe', size: 5, browser_download_url: 'https://github.com/d0x-dev/Telecloudx/releases/download/v0.12.0/Telecloudx-0.12.0-setup.exe' },
+      { name: 'evil.exe', size: 5, browser_download_url: 'https://evil.example/evil.exe' },
+    ] },
+  ];
+  const upd = await A.checkForUpdates('0.11.1', { fetchFn: async () => ({ ok: true, json: async () => fakeReleases }) });
+  assert.strictEqual(upd.updateAvailable, true);
+  assert.strictEqual(upd.latestRelease.tag, 'v0.12.0');
+  let hostBlocked = false;
+  try { await A.findReleaseAsset('v0.12.0', 'evil.exe', { fetchFn: async () => ({ ok: true, json: async () => fakeReleases }) }); } catch { hostBlocked = true; }
+  assert.strictEqual(hostBlocked, true, 'non-GitHub download host must be rejected');
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tcxupd-'));
+  const dest = path.join(tmp, 'Telecloudx-0.12.0-setup.exe');
+  const seen = [];
+  await A.downloadReleaseAsset(
+    { name: 'Telecloudx-0.12.0-setup.exe', size: 5, downloadUrl: 'https://github.com/d0x-dev/Telecloudx/releases/download/v0.12.0/Telecloudx-0.12.0-setup.exe' },
+    dest,
+    (p) => seen.push(p),
+    { fetchFn: async () => ({ ok: true, headers: { get: () => '5' }, body: new ReadableStream({ start(c) { c.enqueue(Buffer.from('HELLO')); c.close(); } }) }) },
+  );
+  assert.strictEqual(fs.readFileSync(dest, 'utf8'), 'HELLO');
+  assert.strictEqual(seen[seen.length - 1].downloadedBytes, 5);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  ok('checkForUpdates, host restriction, and streaming downloadReleaseAsset work', true);
+
   console.log(`\nTUDO OK (${n} blocos, atualizacao)`);
 })().catch((e) => { console.error('FAILED:', e.message); process.exit(1); });

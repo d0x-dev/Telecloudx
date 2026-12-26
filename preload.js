@@ -51,5 +51,16 @@ contextBridge.exposeInMainWorld('api', {
   verificarAtualizacao: call('verificarAtualizacao'),
   ignorarAtualizacao: call('ignorarAtualizacao'),
   abrirAtualizacao: call('abrirAtualizacao'),
+  updatesGetInfo: call('updatesGetInfo'),
+  updatesCheck: call('updatesCheck'),
+  updatesDownload: call('updatesDownload'),
+  updatesInstall: call('updatesInstall'),
+  updatesOpenReleases: call('updatesOpenReleases'),
+  updatesOpenRepository: call('updatesOpenRepository'),
+  aoProgressoAtualizacao: (fn) => {
+    const handler = (_e, p) => fn(p);
+    ipcRenderer.on('updates:downloadProgress', handler);
+    return () => ipcRenderer.removeListener('updates:downloadProgress', handler);
+  },
   aoMudarEstado: (fn) => ipcRenderer.on('estado', (_e, s) => fn(s)),
 });

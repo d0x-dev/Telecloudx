@@ -84,7 +84,7 @@
 
       <div class="side-footer">
         <div class="usuario" id="usuario"></div>
-        <span class="side-version" id="versaoApp">v0.11.1</span>
+        <button class="side-version" id="versaoApp" type="button" title="About &amp; Updates">v0.11.1</button>
       </div>
     </div>
   </aside>
@@ -644,6 +644,65 @@
 
     <div id="toast" class="toast oculto" role="status" aria-live="polite"></div>
   </main>
+</div>
+
+<!-- About & GitHub Updates Modal (ported from iTune Desktop) -->
+<div class="modal-backdrop oculto" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+  <section class="about-dialog glass-card">
+    <button class="about-close" id="btAboutClose" type="button" aria-label="Close About">×</button>
+    <header class="about-header">
+      <div class="app-squircle about-app-icon"><img src="../assets/icon.png" alt="Telecloudx"></div>
+      <h2 id="aboutTitle">Telecloudx</h2>
+      <div class="about-build-card">
+        <div class="about-info-line"><span>Version</span><b id="aboutVersion">—</b></div>
+        <div class="about-info-line"><span>Platform</span><b id="aboutPlatform">—</b></div>
+        <div class="about-info-line"><span>Electron</span><b id="aboutElectron">—</b></div>
+        <div class="about-info-line"><span>Chromium</span><b id="aboutChromium">—</b></div>
+        <div class="about-info-line"><span>Latest on GitHub</span><b id="aboutLatestTag">—</b></div>
+        <div class="about-info-line"><span>Release name</span><b id="aboutReleaseName">—</b></div>
+        <div class="about-info-line"><span>Last update</span><b id="aboutPublished">—</b></div>
+        <div class="about-info-line"><span>Status</span><b id="aboutStatus">Not checked</b></div>
+      </div>
+    </header>
+
+    <div class="about-update-area">
+      <div class="about-update-card oculto" id="aboutUpdateCard">
+        <div class="about-update-title">
+          <span>What’s New</span>
+          <b id="aboutUpdateTitle"></b>
+        </div>
+        <p class="about-release-notes" id="aboutUpdateNotes"></p>
+        <div class="about-download-progress oculto" id="aboutDownloadProg" role="status">
+          <div class="about-download-row">
+            <span id="aboutDownloadLabel">Downloading…</span>
+            <b id="aboutDownloadPct"></b>
+          </div>
+          <div class="barra slim"><i id="aboutDownloadFill"></i></div>
+        </div>
+        <button class="prim about-action-btn oculto" id="btAboutInstall" type="button">Install update</button>
+        <button class="prim about-action-btn oculto" id="btAboutViewLatest" type="button">View GitHub Release</button>
+      </div>
+      <button class="prim about-action-btn" id="btAboutCheck" type="button">Check for Updates</button>
+      <p class="dica about-msg oculto" id="aboutMsg" role="status"></p>
+    </div>
+
+    <details class="about-downloads" id="aboutDownloads">
+      <summary><span>Available downloads</span></summary>
+      <div class="about-release-list" id="aboutReleaseList">
+        <p class="vazio">Check for updates to load GitHub releases.</p>
+      </div>
+      <button class="sec sm about-action-btn" id="btAboutAllReleases" type="button">All GitHub releases</button>
+    </details>
+
+    <div class="about-links-card">
+      <button class="about-link-row" id="btAboutRepo" type="button">
+        <span><b>GitHub Repository</b><small>d0x-dev/Telecloudx</small></span>
+        <span>Open</span>
+      </button>
+    </div>
+
+    <button class="sec about-action-btn" id="btAboutDone" type="button">Done</button>
+  </section>
 </div>
 
 <script type="module" src="app.js"></script>

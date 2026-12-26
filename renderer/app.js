@@ -774,7 +774,196 @@ $('btBuscar').onclick = async () => {
 api.aoMudarEstado(render);
 chamar(null, 'estado').then((s) => s && render(s));
 
-// --- newer version banner ---
+// --- newer version banner & full in-app GitHub updater (iTune Desktop style) ---
+let updateResult = null;
+let updateChecking = false;
+let updateBusyAsset = '';
+const downloadedUpdateAssets = new Set();
+
+function renderAboutModal() {
+  const latest = updateResult && updateResult.latestRelease;
+  $('aboutLatestTag').textContent = latest ? latest.tag : (updateChecking ? 'Checking…' : 'No release found');
+  $('aboutReleaseName').textContent = latest ? (latest.name || latest.tag) : 'Not published';
+  $('aboutPublished').textContent = latest && latest.publishedAt ? new Date(latest.publishedAt).toLocaleDateString() : '—';
+  $('aboutStatus').textContent = updateResult && updateResult.updateAvailable
+    ? 'Update available'
+    : updateChecking ? 'Checking…' : latest ? 'Up to date' : 'Release unavailable';
+
+  const hasUpdate = Boolean(latest && updateResult && updateResult.updateAvailable);
+  $('aboutUpdateCard').classList.toggle('oculto', !hasUpdate);
+  $('btAboutCheck').classList.toggle('oculto', hasUpdate);
+  if (hasUpdate) {
+    $('aboutUpdateTitle').textContent = latest.name || latest.tag;
+    $('aboutUpdateNotes').textContent = latest.notes || 'No release notes were published.';
+    const readyAsset = updateResult.downloadedAsset || null;
+    $('btAboutInstall').classList.toggle('oculto', !readyAsset);
+    if (readyAsset) {
+      $('btAboutInstall').textContent = `Install Telecloudx ${latest.tag}`;
+      $('btAboutInstall').onclick = async () => {
+        const res = await api.updatesInstall(readyAsset);
+        if (!res || !res.ok) setAboutMessage((res && res.error) || 'Could not launch installer.');
+      };
+    }
+    const fallback = !readyAsset && (updateResult.downloadUnavailable || updateResult.downloadError);
+    $('btAboutViewLatest').classList.toggle('oculto', !fallback);
+    $('btAboutViewLatest').textContent = `View Telecloudx ${latest.tag} Release`;
+  }
+  $('btAboutCheck').disabled = updateChecking;
+  $('btAboutCheck').textContent = updateChecking ? 'Checking GitHub…' : (latest ? 'Check Again' : 'Check for Updates');
+
+  const list = $('aboutReleaseList');
+  const releases = (updateResult && updateResult.releases) || [];
+  list.innerHTML = '';
+  if (!releases.length) {
+    const empty = document.createElement('p');
+    empty.className = 'vazio';
+    empty.textContent = (updateResult && updateResult.error) || 'No GitHub release downloads are available yet.';
+    list.appendChild(empty);
+  } else {
+    for (const rel of releases) {
+      const det = document.createElement('details');
+      det.className = 'about-release';
+      const sum = document.createElement('summary');
+      const meta = document.createElement('span');
+      const strong = document.createElement('b');
+      strong.textContent = rel.name || rel.tag;
+      const small = document.createElement('small');
+      small.textContent = rel.tag + (rel.publishedAt ? ` · ${new Date(rel.publishedAt).toLocaleDateString()}` : '');
+      meta.appendChild(strong);
+      meta.appendChild(small);
+      sum.appendChild(meta);
+      det.appendChild(sum);
+
+      const notes = document.createElement('p');
+      notes.className = 'about-release-notes';
+      notes.textContent = rel.notes || 'No release notes were published.';
+      det.appendChild(notes);
+
+      const assetsBox = document.createElement('div');
+      assetsBox.className = 'about-asset-list';
+      if (!rel.assets || !rel.assets.length) {
+        const p = document.createElement('p');
+        p.className = 'dica';
+        p.textContent = 'No downloadable files attached to this release.';
+        assetsBox.appendChild(p);
+      } else {
+        for (const asset of rel.assets) {
+          const row = document.createElement('div');
+          row.className = 'about-asset';
+          const info = document.createElement('div');
+          const nameEl = document.createElement('b');
+          nameEl.textContent = asset.name;
+          const szEl = document.createElement('small');
+          szEl.textContent = asset.size ? fmt(asset.size) : 'Size unavailable';
+          info.appendChild(nameEl);
+          info.appendChild(szEl);
+          row.appendChild(info);
+
+          const isDownloaded = downloadedUpdateAssets.has(asset.name) || (updateResult && updateResult.downloadedAsset === asset.name);
+          const btn = document.createElement('button');
+          btn.className = isDownloaded ? 'prim sm' : 'sec sm';
+          btn.type = 'button';
+          btn.disabled = Boolean(updateBusyAsset && updateBusyAsset !== asset.name);
+          btn.textContent = updateBusyAsset === asset.name ? 'Downloading…' : (isDownloaded ? 'Install' : 'Download');
+          btn.onclick = async () => {
+            if (isDownloaded) {
+              const r = await api.updatesInstall(asset.name);
+              if (!r || !r.ok) setAboutMessage((r && r.error) || 'Could not open installer.');
+              return;
+            }
+            updateBusyAsset = asset.name;
+            setAboutMessage('');
+            renderAboutModal();
+            try {
+              const r = await api.updatesDownload(rel.tag, asset.name);
+              if (!r || !r.ok) {
+                setAboutMessage((r && r.error) || 'The download could not be completed.');
+              } else {
+                downloadedUpdateAssets.add(asset.name);
+                setAboutMessage(`Downloaded ${asset.name}. Click Install to launch it.`);
+              }
+            } finally {
+              updateBusyAsset = '';
+              $('aboutDownloadProg').classList.add('oculto');
+              renderAboutModal();
+            }
+          };
+          row.appendChild(btn);
+          assetsBox.appendChild(row);
+        }
+      }
+      det.appendChild(assetsBox);
+      list.appendChild(det);
+    }
+  }
+}
+
+function setAboutMessage(msg) {
+  const el = $('aboutMsg');
+  el.textContent = msg || '';
+  el.classList.toggle('oculto', !msg);
+}
+
+async function openAboutModal(autoCheck = false) {
+  $('aboutModal').classList.remove('oculto');
+  try {
+    const info = await api.updatesGetInfo();
+    if (info && info.version) {
+      $('aboutVersion').textContent = info.version;
+      $('aboutPlatform').textContent = `${info.platform} · ${info.architecture}`;
+      $('aboutElectron').textContent = info.electron || '—';
+      $('aboutChromium').textContent = info.chromium || '—';
+    }
+  } catch {}
+  renderAboutModal();
+  if (autoCheck || !updateResult) await runFullUpdateCheck();
+}
+
+function closeAboutModal() {
+  $('aboutModal').classList.add('oculto');
+}
+
+async function runFullUpdateCheck() {
+  if (updateChecking) return;
+  updateChecking = true;
+  setAboutMessage('');
+  renderAboutModal();
+  try {
+    const r = await api.updatesCheck();
+    updateResult = r || null;
+    if (r && r.downloadedAsset) downloadedUpdateAssets.add(r.downloadedAsset);
+    setAboutMessage((r && (r.downloadError || r.error)) || '');
+  } catch (e) {
+    setAboutMessage(e.message || 'Could not check GitHub releases.');
+  } finally {
+    updateChecking = false;
+    $('aboutDownloadProg').classList.add('oculto');
+    renderAboutModal();
+  }
+}
+
+if (api.aoProgressoAtualizacao) {
+  api.aoProgressoAtualizacao((p) => {
+    if (!p) return;
+    $('aboutDownloadProg').classList.remove('oculto');
+    $('aboutDownloadLabel').textContent = `Downloading ${p.assetName || 'update'}`;
+    const pct = p.totalBytes ? Math.min(100, Math.round((p.downloadedBytes / p.totalBytes) * 100)) : null;
+    $('aboutDownloadPct').textContent = pct === null ? fmt(p.downloadedBytes || 0) : `${pct}%`;
+    $('aboutDownloadFill').style.width = pct === null ? '36%' : `${pct}%`;
+    $('aboutDownloadFill').classList.toggle('anda', pct === null);
+  });
+}
+
+$('versaoApp').onclick = () => openAboutModal(false);
+$('btAboutClose').onclick = closeAboutModal;
+$('btAboutDone').onclick = closeAboutModal;
+$('aboutModal').addEventListener('mousedown', (e) => { if (e.target === $('aboutModal')) closeAboutModal(); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('aboutModal').classList.contains('oculto')) closeAboutModal(); });
+$('btAboutCheck').onclick = runFullUpdateCheck;
+$('btAboutViewLatest').onclick = () => api.updatesOpenReleases();
+$('btAboutAllReleases').onclick = () => api.updatesOpenReleases();
+$('btAboutRepo').onclick = () => api.updatesOpenRepository();
+
 function mostrarAtualizacao(r) {
   const caixa = $('avisoAtualizacao');
   if (!caixa || !r || !r.disponivel) return;
@@ -788,7 +977,7 @@ async function checarAtualizacao(forcar = false, botao = null) {
   mostrarAtualizacao(r);
   if (forcar && !r.disponivel) toast(`You are on the latest version (v${r.atual}).`);
 }
-$('btChecarAtualizacao').onclick = () => checarAtualizacao(true, $('btChecarAtualizacao'));
+$('btChecarAtualizacao').onclick = () => openAboutModal(true);
 $('btBaixarAtualizacao').onclick = () => chamar($('btBaixarAtualizacao'), 'abrirAtualizacao');
 $('btIgnorarAtualizacao').onclick = async () => {
   const caixa = $('avisoAtualizacao');

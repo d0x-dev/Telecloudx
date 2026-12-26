@@ -392,3 +392,81 @@ ipcMain.handle('abrirAtualizacao', wrap(async () => {
   await shell.openExternal(url);
   return true;
 }));
+
+// --- full in-app GitHub updater (ported from iTune Desktop) ----------------------------------
+ipcMain.handle('updatesGetInfo', async () => ({
+  version: app.getVersion(),
+  platform: process.platform,
+  architecture: process.arch,
+  electron: process.versions.electron,
+  chromium: process.versions.chrome,
+  repository: atualizacao.REPO,
+}));
+
+ipcMain.handle('updatesCheck', async () => {
+  try {
+    const result = await atualizacao.checkForUpdates(app.getVersion());
+    if (!result.updateAvailable) return result;
+    const updateAsset = atualizacao.findPlatformUpdateAsset(result.latestRelease?.assets || [], process.platform);
+    if (!updateAsset) return { ...result, downloadUnavailable: true };
+    const updateDirectory = path.join(app.getPath('userData'), 'updates');
+    const destination = path.join(updateDirectory, path.basename(updateAsset.name));
+    const existing = await fs.promises.stat(destination).catch(() => null);
+    if (existing?.isFile() && existing.size > 0 && (!updateAsset.size || existing.size === updateAsset.size)) {
+      return { ...result, downloadedAsset: updateAsset.name };
+    }
+    try {
+      await atualizacao.downloadReleaseAsset(updateAsset, destination, (progress) => {
+        send('updates:downloadProgress', { assetName: updateAsset.name, ...progress });
+      });
+    } catch (error) {
+      return { ...result, downloadError: error.message };
+    }
+    return { ...result, downloadedAsset: updateAsset.name };
+  } catch (error) {
+    return { ok: false, error: error.message, releasesUrl: atualizacao.RELEASES_PAGE };
+  }
+});
+
+ipcMain.handle('updatesDownload', async (_event, tag, assetName) => {
+  try {
+    if (typeof tag !== 'string' || typeof assetName !== 'string') {
+      throw new Error('Choose a file from a GitHub release.');
+    }
+    const { release, asset } = await atualizacao.findReleaseAsset(tag, assetName);
+    const safeName = path.basename(asset.name);
+    if (safeName !== asset.name) throw new Error('The release file name is invalid.');
+    const destination = path.join(app.getPath('userData'), 'updates', safeName);
+    await atualizacao.downloadReleaseAsset(asset, destination, (progress) => {
+      send('updates:downloadProgress', { assetName: safeName, ...progress });
+    });
+    return { ok: true, tag: release.tag, assetName: safeName };
+  } catch (error) {
+    return { ok: false, error: error.message };
+  }
+});
+
+ipcMain.handle('updatesInstall', async (_event, assetName) => {
+  if (typeof assetName !== 'string' || path.basename(assetName) !== assetName) {
+    return { ok: false, error: 'Choose a downloaded setup file.' };
+  }
+  const installerPath = path.join(app.getPath('userData'), 'updates', assetName);
+  try {
+    const installer = await fs.promises.stat(installerPath);
+    if (!installer.isFile() || installer.size === 0) {
+      throw new Error('Download the setup file before installing it.');
+    }
+    const error = await shell.openPath(installerPath);
+    return error ? { ok: false, error } : { ok: true };
+  } catch (error) {
+    return { ok: false, error: error.message };
+  }
+});
+
+ipcMain.handle('updatesOpenReleases', async () => {
+  await shell.openExternal(atualizacao.RELEASES_PAGE);
+});
+
+ipcMain.handle('updatesOpenRepository', async () => {
+  await shell.openExternal(`https://github.com/${atualizacao.REPO}`);
+});

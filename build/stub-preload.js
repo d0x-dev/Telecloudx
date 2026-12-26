@@ -11,6 +11,7 @@ const canais = [
   'sair', 'abrirDados', 'opcoes', 'salvarOpcoes', 'escolherPastaCache', 'validarChaveApi',
   'salvarChaveApi', 'limparChaveApi', 'cifraLigar', 'cifraDesligar', 'cifraDesbloquear', 'cifraTrocar',
   'verificarAtualizacao', 'ignorarAtualizacao', 'abrirAtualizacao',
+  'updatesGetInfo', 'updatesCheck', 'updatesDownload', 'updatesInstall', 'updatesOpenReleases', 'updatesOpenRepository',
 ];
 
 let estadoAtual = { status: 'desconectado', hasApi: false, variante: 'public', user: null, qr: null, sync: { pastas: [] }, backup: { enabled: false, folders: [], folderInfo: [], mode: 'interval', intervalMin: 60, dailyTime: '03:00', exclusions: [], excludeHidden: true, maxFileSizeMB: 0, versioning: 'replace', running: false, nextRunAt: null, lastRunAt: null, session: { scanned: 0, uploaded: 0, skipped: 0, failed: 0, totalBytes: 0, doneBytes: 0, currentFile: '', errors: [] } }, theme: 'dark', stats: { bytes: 0, files: 0, dirs: 0 }, freeLetters: ['T', 'U'], letter: 'T', miniaturas: null, previas: null, cifra: null, apiKey: null, winfsp: true, channel: null, activity: [], log: [] };
@@ -27,5 +28,6 @@ api.__setEstado = (s) => { estadoAtual = s; };
 api.__setResposta = (canal, r) => { respostas[canal] = r; };
 api.aoMudarEstado = () => {};
 api.aoErro = () => {};
+api.aoProgressoAtualizacao = () => () => {};
 
 contextBridge.exposeInMainWorld('api', api);

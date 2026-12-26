@@ -112,8 +112,9 @@ function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1040, height: 700, minWidth: 760, minHeight: 540,
-    backgroundColor: '#070b12',
+    width: 1080, height: 740, minWidth: 760, minHeight: 560,
+    backgroundColor: '#000000',
+    darkTheme: true,
     title: 'Telecloudx',
     icon: iconPath,
     autoHideMenuBar: true,

@@ -35,6 +35,28 @@ function mostrar(id) {
   for (const s of document.querySelectorAll('.tela')) s.classList.toggle('oculto', s.id !== id);
 }
 
+function syncSegThumb(containerSelector, activeSelector, thumbId) {
+  const container = document.querySelector(containerSelector);
+  const thumb = $(thumbId);
+  if (!container || !thumb || container.classList.contains('oculto')) return;
+  const active = container.querySelector(activeSelector);
+  if (!active || active.classList.contains('oculto')) { thumb.style.opacity = '0'; return; }
+  const cRect = container.getBoundingClientRect();
+  const aRect = active.getBoundingClientRect();
+  if (!aRect.width) { thumb.style.opacity = '0'; return; }
+  thumb.style.opacity = '1';
+  thumb.style.width = `${aRect.width}px`;
+  thumb.style.transform = `translate3d(${aRect.left - cRect.left - container.clientLeft - 4}px, 0, 0)`;
+}
+
+function syncAllThumbs() {
+  requestAnimationFrame(() => {
+    syncSegThumb('.seg-nav', '.nav.ativo', 'navThumb');
+    syncSegThumb('#abas', '.aba.ativo', 'abaThumb');
+  });
+}
+window.addEventListener('resize', syncAllThumbs);
+
 function render(s) {
   estado = s;
   const logado = s.status === 'conectado' || s.status === 'montado';
@@ -85,6 +107,9 @@ function render(s) {
   $('disco').classList.toggle('montado', !!m);
   $('discoTitulo').textContent = m ? `Telecloudx (${m.letter}:)` : 'Telecloudx';
   $('discoSub').textContent = m ? 'Mounted — open it in File Explorer like a normal drive' : (logado ? 'Ready to mount' : 'Disconnected');
+  $('discoBadgeTxt').textContent = m ? 'Live' : (logado ? 'Ready' : (s.status === 'reconectando' ? 'Connecting' : 'Offline'));
+  $('liveStatusDot').className = 'live-dot' + (m ? ' online' : logado ? ' ready' : s.status === 'reconectando' ? ' pulse-silver' : '');
+  $('discoBarraFill').style.width = m ? '100%' : (logado ? '42%' : '8%');
   $('discoUso').textContent = `${fmt(s.stats.bytes)} used · unlimited space`;
   $('btMontar').classList.toggle('oculto', !!m);
   $('btAbrir').classList.toggle('oculto', !m);
@@ -105,10 +130,25 @@ function render(s) {
   $('avisoWinfsp').classList.toggle('oculto', s.winfsp);
   if (s.channel) $('nomeCanal').textContent = s.channel.title;
   const mi = s.miniaturas;
-  $('infoMiniaturas').textContent = !mi || !mi.ligado ? 'Off.' : !s.mounted ? 'Starts when the drive is mounted.'
+  const thumbTxt = !mi || !mi.ligado ? 'Off.' : !s.mounted ? 'Starts when the drive is mounted.'
     : mi.total ? `${mi.feitos.toLocaleString('en-US')} of ${mi.total.toLocaleString('en-US')} ready${mi.rodando ? ' — preparing...' : mi.feitos >= mi.total ? ' ✓' : ''}` : (mi.ativo ? 'Starting...' : '');
-  $('infoPrevias').textContent = s.previas ? `In use: ${fmt(s.previas.bytes)} of ${fmt(s.previas.limite)} (${s.previas.arquivos.toLocaleString('en-US')} previews)` : (s.cachePreviasMB === 0 ? 'Off: nothing is stored on disk.' : '');
+  $('infoMiniaturas').textContent = thumbTxt;
+  $('liveThumbText').textContent = thumbTxt || 'Waiting for drive mount…';
+  const thumbPct = mi && mi.total ? Math.min(100, Math.round((mi.feitos / mi.total) * 100)) : 0;
+  $('liveThumbPct').textContent = `${thumbPct}%`;
+  $('liveThumbFill').style.width = `${thumbPct}%`;
+
+  const cacheTxt = s.previas ? `In use: ${fmt(s.previas.bytes)} of ${fmt(s.previas.limite)} (${s.previas.arquivos.toLocaleString('en-US')} previews)` : (s.cachePreviasMB === 0 ? 'Off: nothing is stored on disk.' : 'Ready to cache previews.');
+  $('infoPrevias').textContent = cacheTxt;
+  $('liveCacheText').textContent = cacheTxt;
+  const cachePct = s.previas && s.previas.limite ? Math.min(100, Math.round((s.previas.bytes / s.previas.limite) * 100)) : 0;
+  $('liveCachePct').textContent = `${cachePct}%`;
+  $('liveCacheFill').style.width = `${cachePct}%`;
+
   $('infoPastaCache').textContent = s.pastaCache || '';
+  $('transferCountPill').textContent = s.activity.length ? `${s.activity.length} active` : 'Idle';
+  const lastLog = s.log && s.log.length ? s.log[s.log.length - 1] : '';
+  $('liveLogLine').textContent = lastLog || 'Waiting for drive activity…';
   renderCifra(s.cifra);
   renderChave(s.apiKey);
 
@@ -133,6 +173,7 @@ function render(s) {
   const fim = log.scrollTop + log.clientHeight >= log.scrollHeight - 10;
   log.textContent = s.log.join('\n');
   if (fim) log.scrollTop = log.scrollHeight;
+  syncAllThumbs();
 }
 
 // ---------- events ----------
@@ -156,10 +197,15 @@ const previa = () => { const v = $('tel').value.trim(); const n = normalizaTelef
 $('tel').addEventListener('input', previa);
 document.querySelectorAll('.aba').forEach((b) => b.addEventListener('click', () => {
   aba = b.dataset.aba;
-  document.querySelectorAll('.aba').forEach((x) => x.classList.toggle('ativo', x === b));
+  document.querySelectorAll('.aba').forEach((x) => {
+    const active = x === b;
+    x.classList.toggle('ativo', active);
+    x.setAttribute('aria-selected', String(active));
+  });
   if (aba === 'tel') { api.qrCancelar(); setTimeout(() => $('tel').focus(), 50); }
   else qrPedido = false; // generates the QR again
   if (estado) render(estado);
+  syncAllThumbs();
 }));
 api.aoErro((m) => { toast(m, true); qrPedido = aba === 'qr'; setTimeout(() => { qrPedido = false; if (estado) render(estado); }, 5000); });
 $('btCodigo').onclick = async () => {
@@ -314,6 +360,14 @@ $('btCifraTrocar').onclick = async () => {
 };
 $('btBackup').onclick = async () => { if (await chamar($('btBackup'), 'backup')) toast('Index saved to the channel.'); };
 $('btDados').onclick = () => api.abrirDados();
+$('btCopyLog').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('log').textContent || '');
+    toast('Log copied to clipboard.');
+  } catch {
+    toast('Could not copy log.', true);
+  }
+};
 $('btLimparPrevias').onclick = async () => { if (await chamar($('btLimparPrevias'), 'limparPrevias')) toast('Read cache cleared.'); };
 $('btSair').onclick = async () => {
   if (!confirm('Sign out? The drive will be unmounted. The files stay in the Telegram channel.')) return;

@@ -96,6 +96,10 @@ jobs:
             node $t
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+          node_modules\electron\dist\electron.exe build/verify-login-flow.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node_modules\electron\dist\electron.exe build/verify-update-banner.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build Windows installer and portable EXE
         run: npx electron-builder --win nsis portable --publish never

@@ -39,6 +39,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Ensure Electron binary is present
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "node_modules\electron\dist\electron.exe")) {
+            node node_modules/electron/install.js
+          }
+
       - name: Download rclone and WinFsp binaries
         shell: pwsh
         run: |

@@ -69,7 +69,11 @@ class Engine {
 
   async refreshLetters() { this._letters = await freeLetters(this.mounter.letter); this._emit(); return this._letters; }
 
-  _emit() { clearTimeout(this._emitT); this._emitT = setTimeout(() => this.onState(this.state()), 100); }
+  _emit() {
+    // Throttle (not reset-debounce) so rapid bursts like 5,000 small files still update the UI smoothly.
+    if (this._emitT) return;
+    this._emitT = setTimeout(() => { this._emitT = null; this.onState(this.state()); }, 150);
+  }
 
   state() {
     const s = this.index.stats();
@@ -94,6 +98,7 @@ class Engine {
       rclone: this.mounter.hasRclone(),
       stats: s,
       activity: this._atividadeVisivel(),
+      activityQueuedExtra: this._filaExtraCount || 0,
       log: this.logLines.slice(-80),
       dataDir: this.dataDir,
       sync: this._syncInfo(),
@@ -127,8 +132,10 @@ class Engine {
     // Cache mode: files rclone still holds in its disk cache (waiting for write-back or retrying).
     // The one being uploaded right now is already in server.active above, so skip it here.
     const emVoo = new Set([...this.server.active.values()].filter((a) => a.type === 'enviando' && a.path).map((a) => a.path));
-    for (const q of this._filaRclone || []) {
-      if (q.uploading || emVoo.has('/' + q.name)) continue;
+    const queued = (this._filaRclone || []).filter((q) => !q.uploading && !emVoo.has('/' + q.name));
+    const MAX_QUEUED = 15;
+    this._filaExtraCount = Math.max(0, queued.length - MAX_QUEUED);
+    for (const q of queued.slice(0, MAX_QUEUED)) {
       lista.push({ id: `rc:${q.name}`, type: 'enviando', name: q.name, done: 0, total: q.size, speed: 0, status: q.tries > 0 ? 'Retrying…' : 'Queued', cancelavel: true });
     }
     return lista;

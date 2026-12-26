@@ -171,9 +171,10 @@ function render(s) {
 
   $('sideDriveTitle').textContent = m ? `Drive ${m.letter}: Live` : (logado ? 'Drive Ready' : 'Offline');
   $('sideDriveDot').className = 'live-dot' + (m ? ' online' : '');
-  const activeCount = (s.activity || []).length;
+  const extraQ = s.activityQueuedExtra || 0;
+  const activeCount = (s.activity || []).length + extraQ;
   $('sideDriveSub').textContent = activeCount
-    ? `${activeCount} transfer${activeCount === 1 ? '' : 's'} running`
+    ? `${activeCount.toLocaleString('en-US')} transfer${activeCount === 1 ? '' : 's'} running`
     : `${fmt(s.stats.bytes)} · ${s.stats.files.toLocaleString('en-US')} files`;
   $('btSideDriveAction').textContent = m ? 'Open in Explorer' : 'Mount drive';
 
@@ -213,7 +214,7 @@ function render(s) {
   $('liveCacheFill').style.width = `${cachePct}%`;
 
   $('infoPastaCache').textContent = s.pastaCache || '';
-  $('transferCountPill').textContent = s.activity.length ? `${s.activity.length} active` : 'Idle';
+  $('transferCountPill').textContent = activeCount ? `${activeCount.toLocaleString('en-US')} active` : 'Idle';
   const lastLog = s.log && s.log.length ? s.log[s.log.length - 1] : '';
   $('liveLogLine').textContent = lastLog || 'Waiting for drive activity…';
   renderCifra(s.cifra);
@@ -248,6 +249,12 @@ function render(s) {
       const bt = el.querySelector('.cancelar');
       if (bt) bt.onclick = () => chamar(null, 'cancelarTransferencia', a.id);
       at.appendChild(el);
+    }
+    if (extraQ > 0) {
+      const more = document.createElement('p');
+      more.className = 'vazio';
+      more.textContent = `+ ${extraQ.toLocaleString('en-US')} more queued in background`;
+      at.appendChild(more);
     }
   }
   const log = $('log');

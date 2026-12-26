@@ -9,22 +9,3 @@
     DetailPrint "WinFsp: exit code $0"
   telecloudx_winfsp_ok:
 !macroend
-
-; Replace electron-builder's default StartApp (StdUtils::ExecShellAsUser) so clicking Finish
-; spawns Telecloudx asynchronously via CreateProcess instead of blocking the NSIS UI thread
-; on Explorer's ShellExecute while Windows Defender scans the fresh executable.
-!macro customFinishPage
-  !ifndef HIDE_RUN_AFTER_FINISH
-    Function TelecloudxStartApp
-      SetOutPath "$INSTDIR"
-      ${if} ${isUpdated}
-        Exec '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --updated'
-      ${else}
-        Exec '"$INSTDIR\${APP_EXECUTABLE_FILENAME}"'
-      ${endif}
-    FunctionEnd
-    !define MUI_FINISHPAGE_RUN
-    !define MUI_FINISHPAGE_RUN_FUNCTION "TelecloudxStartApp"
-  !endif
-  !insertmacro MUI_PAGE_FINISH
-!macroend

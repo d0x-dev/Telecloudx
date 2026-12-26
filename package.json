@@ -53,6 +53,7 @@
       "include": "build/installer.nsh",
       "oneClick": false,
       "perMachine": false,
+      "runAfterFinish": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,

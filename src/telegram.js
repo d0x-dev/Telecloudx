@@ -236,13 +236,21 @@ class TelegramStorage {
           let sender;
           try {
             sender = await tg.client.getSender(tg.client.session.dcId);
-            await sender.send(grande
+            const sendPromise = sender.send(grande
               ? new Api.upload.SaveBigFilePart({ fileId, filePart: i, fileTotalParts: total, bytes })
               : new Api.upload.SaveFilePart({ fileId, filePart: i, bytes }));
+            // Guard against silently stalled MTProto sockets during huge multi-GB uploads
+            let timer;
+            await Promise.race([
+              sendPromise,
+              new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('Chunk upload timed out')), 90000); }),
+            ]).finally(() => clearTimeout(timer));
+            if (cancelado) throw new Error('Upload cancelled');
             enviado += bytes.length;
             if (onProgress) onProgress(enviado);
             return;
           } catch (e) {
+            if (cancelado) throw e;
             if (e.seconds) { await new Promise((r) => setTimeout(r, Math.min(e.seconds, 60) * 1000)); continue; }
             if (t < 8) { await new Promise((r) => setTimeout(r, 1000 * (t + 1))); continue; }
             throw e;

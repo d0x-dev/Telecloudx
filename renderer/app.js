@@ -171,7 +171,10 @@ function render(s) {
 
   $('sideDriveTitle').textContent = m ? `Drive ${m.letter}: Live` : (logado ? 'Drive Ready' : 'Offline');
   $('sideDriveDot').className = 'live-dot' + (m ? ' online' : '');
-  $('sideDriveSub').textContent = `${fmt(s.stats.bytes)} · ${s.stats.files.toLocaleString('en-US')} files`;
+  const activeCount = (s.activity || []).length;
+  $('sideDriveSub').textContent = activeCount
+    ? `${activeCount} transfer${activeCount === 1 ? '' : 's'} running`
+    : `${fmt(s.stats.bytes)} · ${s.stats.files.toLocaleString('en-US')} files`;
   $('btSideDriveAction').textContent = m ? 'Open in Explorer' : 'Mount drive';
 
   $('btMontar').classList.toggle('oculto', !!m);
@@ -216,6 +219,13 @@ function render(s) {
   renderCifra(s.cifra);
   renderChave(s.apiKey);
 
+  const fmtEta = (bytesLeft, bps) => {
+    if (!bps || bps < 1024 || bytesLeft <= 0) return '';
+    const sec = Math.ceil(bytesLeft / bps);
+    if (sec < 60) return `${sec}s left`;
+    const m2 = Math.floor(sec / 60), s2 = sec % 60;
+    return m2 < 60 ? `${m2}m ${s2}s left` : `${Math.floor(m2 / 60)}h ${m2 % 60}m left`;
+  };
   const at = $('atividade');
   if (!s.activity.length) at.innerHTML = '<p class="vazio">No transfers right now.</p>';
   else {
@@ -224,10 +234,17 @@ function render(s) {
       const pct = a.total ? Math.min(100, (a.done / a.total) * 100) : 0;
       const el = document.createElement('div');
       el.className = 'item';
-      el.innerHTML = `<span class="tipo"></span><span class="nome"></span><span class="medida"></span>${a.cancelavel ? '<button class="sec cancelar" type="button">Cancel</button>' : '<span></span>'}<div class="barra"><i style="width:${pct.toFixed(1)}%"></i></div>`;
-      el.children[0].textContent = a.type;
+      const label = a.type === 'enviando' ? 'Uploading' : a.type === 'baixando' ? 'Downloading' : a.type;
+      const metaParts = [a.total ? `${fmt(a.done)} / ${fmt(a.total)} (${Math.round(pct)}%)` : fmt(a.done)];
+      if (a.speed > 0) metaParts.push(`${fmt(a.speed)}/s`);
+      const eta = a.total && a.speed > 0 ? fmtEta(a.total - a.done, a.speed) : '';
+      if (eta) metaParts.push(eta);
+      else if (a.status && a.status !== 'Uploading') metaParts.push(a.status);
+      const isIndeterminate = !a.total || a.status === 'Queued' || a.status === 'Preparing…' || (a.status && a.status.startsWith('Finalizing'));
+      el.innerHTML = `<span class="tipo"></span><span class="nome"></span><span class="medida"></span>${a.cancelavel ? '<button class="sec cancelar" type="button">Cancel</button>' : '<span></span>'}<div class="barra"><i style="width:${isIndeterminate ? '36%' : pct.toFixed(1) + '%'}" class="${isIndeterminate ? 'anda' : ''}"></i></div>`;
+      el.children[0].textContent = a.status === 'Queued' ? 'Queued' : label;
       el.children[1].textContent = a.name;
-      el.children[2].textContent = a.total ? `${fmt(a.done)} / ${fmt(a.total)}` : fmt(a.done);
+      el.children[2].textContent = metaParts.join(' · ');
       const bt = el.querySelector('.cancelar');
       if (bt) bt.onclick = () => chamar(null, 'cancelarTransferencia', a.id);
       at.appendChild(el);
@@ -493,7 +510,7 @@ $('btBackupSave').onclick = async () => {
 
 // ---------- options ----------
 let pastaCacheEscolhida;
-const modoEscolhido = () => (document.querySelector('input[name=modoEnvio]:checked') || {}).value || 'direto';
+const modoEscolhido = () => (document.querySelector('input[name=modoEnvio]:checked') || {}).value || 'cache';
 const atualizaModo = () => $('lblCache').classList.toggle('oculto', modoEscolhido() !== 'cache');
 document.querySelectorAll('input[name=modoEnvio]').forEach((r) => r.addEventListener('change', atualizaModo));
 $('optTheme').onchange = () => switchTheme($('optTheme').value);

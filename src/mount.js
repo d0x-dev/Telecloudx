@@ -111,9 +111,20 @@ class Mounter {
       `--webdav-bearer-token=${token}`,
       '--webdav-vendor=other',
       `--temp-dir=${tmpRclone}`,
-      // Padrão: envio direto (cache desligado). A cópia do Windows vai direto para o Telegram, sem gravar
-      // nada no disco local. "Com cache" (opção) guarda cópias no disco e permite editar arquivos na unidade.
-      ...(comCache ? ['--vfs-cache-mode=full', `--vfs-cache-max-size=${cacheSizeGB || 10}G`, '--vfs-cache-max-age=168h', '--vfs-write-back=3s'] : ['--vfs-cache-mode=off']),
+      // Default ("cache" = full): Windows Explorer copies/moves at full SSD speed with the real live
+      // copy progress dialog and never hangs ("Not Responding"). Files start uploading 1s after copy
+      // completes, with exact Content-Length so big files (>10 MB / >1.9 GB) split and track reliably.
+      // "direto" uses minimal mode (fixes ReadAt errors during Explorer copies without keeping full cache).
+      ...(comCache
+        ? [
+          '--vfs-cache-mode=full',
+          `--vfs-cache-max-size=${cacheSizeGB || 25}G`,
+          '--vfs-cache-max-age=24h',
+          '--vfs-cache-poll-interval=10s',
+          '--vfs-write-back=1s',
+          '--vfs-read-ahead=4M',
+        ]
+        : ['--vfs-cache-mode=minimal']),
       '--vfs-read-chunk-size=16M',
       '--vfs-read-chunk-size-limit=256M',
       '--buffer-size=1M', // ícones/miniaturas leem pouco: não puxar 16 MB adiantados de cada arquivo

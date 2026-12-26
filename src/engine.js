@@ -84,8 +84,8 @@ class Engine {
       channel: this.config.channel ? { title: this.config.channel.title } : null,
       mounted: this.mounter.letter ? { letter: this.mounter.letter, mode: this.mounter.mode } : null,
       letter: this.config.letter || 'T',
-      cacheSizeGB: this.config.cacheSizeGB || 10,
-      modoEnvio: this.config.modoEnvio === 'cache' ? 'cache' : 'direto',
+      cacheSizeGB: this.config.cacheSizeGB || 25,
+      modoEnvio: this.config.modoEnvio === 'direto' ? 'direto' : 'cache',
       pastaCache: this._pastaCache(),
       cachePreviasMB: this._limitePrevias(),
       cifra: this._cifraInfo(),
@@ -114,13 +114,22 @@ class Engine {
     const lista = [...this.server.active.values()]
       .filter((a) => a.type !== 'baixando' || (a.name !== mini && a.done >= 8 * 1024 * 1024))
       // plain objects only: the renderer gets this over IPC and a function would break the clone
-      .map((a) => ({ id: a.id, type: a.type, name: a.name, done: a.done, total: a.total, cancelavel: typeof a.cancelar === 'function' }));
+      .map((a) => ({
+        id: a.id,
+        type: a.type,
+        name: a.name,
+        done: a.done,
+        total: a.total,
+        speed: a.speed || 0,
+        status: a.status || '',
+        cancelavel: typeof a.cancelar === 'function',
+      }));
     // Cache mode: files rclone still holds in its disk cache (waiting for write-back or retrying).
     // The one being uploaded right now is already in server.active above, so skip it here.
     const emVoo = new Set([...this.server.active.values()].filter((a) => a.type === 'enviando' && a.path).map((a) => a.path));
     for (const q of this._filaRclone || []) {
       if (q.uploading || emVoo.has('/' + q.name)) continue;
-      lista.push({ id: `rc:${q.name}`, type: 'enviando', name: q.name, done: 0, total: q.size, cancelavel: true });
+      lista.push({ id: `rc:${q.name}`, type: 'enviando', name: q.name, done: 0, total: q.size, speed: 0, status: q.tries > 0 ? 'Retrying…' : 'Queued', cancelavel: true });
     }
     return lista;
   }
@@ -133,7 +142,7 @@ class Engine {
     t.cancelar();
     // Cache mode: the PUT in flight comes from rclone's write-back. Aborting it alone would only make
     // rclone retry, so drop the cached file too; one click cancels the upload for good.
-    if (this.config.modoEnvio === 'cache' && this.mounter.rc && t.path) {
+    if (this.config.modoEnvio !== 'direto' && this.mounter && this.mounter.rc && t.path) {
       try {
         await this.mounter.cancelarPendente(t.path.replace(/^\//, ''));
         this.log('Upload cancelled:', t.path);
@@ -171,7 +180,7 @@ class Engine {
     this._pararFilaRclone();
     if (!this.mounter.rc) return;
     this._atualizarFilaRclone();
-    this._filaTimer = setInterval(() => { this._atualizarFilaRclone(); }, 2000);
+    this._filaTimer = setInterval(() => { this._atualizarFilaRclone(); }, 750);
     if (this._filaTimer.unref) this._filaTimer.unref();
   }
 
@@ -680,11 +689,12 @@ class Engine {
       const pref = this.config.letter || 'T';
       if (!livres.includes(pref) && livres.length) { this.config.letter = livres.includes('T') ? 'T' : livres[livres.length - 1]; this.saveConfig(this.config); }
     }
-    const r = await this.mounter.mount({ letter: this.config.letter || 'T', port: this.server.port, token: this.token, label: 'Telecloudx', cacheSizeGB: this.config.cacheSizeGB, comCache: this.config.modoEnvio === 'cache' });
+    const modoEfetivo = this.config.modoEnvio === 'direto' ? 'direto' : 'cache';
+    const r = await this.mounter.mount({ letter: this.config.letter || 'T', port: this.server.port, token: this.token, label: 'Telecloudx', cacheSizeGB: this.config.cacheSizeGB || 25, comCache: modoEfetivo === 'cache' });
     this.status = 'montado';
     if (r.mode === 'rclone' && this.config.miniaturas !== false) this.miniaturas.iniciar();
     this._iniciarFilaRclone();
-    this._limparDisco(r.mode === 'rclone' && this.config.modoEnvio === 'cache');
+    this._limparDisco(r.mode === 'rclone' && modoEfetivo === 'cache');
     this.log(`Drive ${r.letter}: mounted (${r.mode === 'rclone' ? 'full mode' : 'native mode'}).`);
     this._emit();
     return this.state();
@@ -754,8 +764,8 @@ class Engine {
   setOpcoesCache({ modoEnvio, cachePreviasMB, pastaCache }) {
     let remontar = false;
     if (modoEnvio !== undefined) {
-      const m = modoEnvio === 'cache' ? 'cache' : 'direto';
-      if ((this.config.modoEnvio === 'cache' ? 'cache' : 'direto') !== m) remontar = true;
+      const m = modoEnvio === 'direto' ? 'direto' : 'cache';
+      if ((this.config.modoEnvio === 'direto' ? 'direto' : 'cache') !== m) remontar = true;
       this.config.modoEnvio = m;
     }
     if (pastaCache !== undefined) {
@@ -765,7 +775,7 @@ class Engine {
         this.config.pastaCache = nova || undefined;
         this.mounter.cacheDir = path.join(this._pastaCache(), 'cache');
         if (this.tg && this.tg.previas) { this.tg.previas.limpar().catch(() => {}); }
-        remontar = remontar || this.config.modoEnvio === 'cache';
+        remontar = remontar || this.config.modoEnvio !== 'direto';
         this._trocarPrevias = true;
       }
     }

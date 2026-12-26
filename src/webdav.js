@@ -203,6 +203,9 @@ class DriveServer {
     if (req.method === 'HEAD' || size === 0) return res.end();
 
     const t = this._track('baixando', baseOf(node.path), end - start + 1);
+    if (req.socket) req.socket.setTimeout(0);
+    if (res.setTimeout) res.setTimeout(0);
+    t.speed = 0;
     let aborted = false;
     res.on('close', () => { aborted = true; });
     try {
@@ -215,7 +218,12 @@ class DriveServer {
           for await (const buf of this.storage.readRange(part, s, e)) {
             if (aborted) break;
             t.done += buf.length;
-            if (Date.now() - (t.aviso || 0) > 1000) { t.aviso = Date.now(); this.onActivity(); }
+            const now = Date.now();
+            if (now - (t.aviso || 0) > 350) {
+              t.speed = t.done / Math.max((now - t.started) / 1000, 0.25);
+              t.aviso = now;
+              this.onActivity();
+            }
             if (!res.write(buf)) await new Promise((r) => { const ok = () => { res.off('drain', ok); res.off('close', ok); r(); }; res.on('drain', ok); res.on('close', ok); });
           }
         }
@@ -271,7 +279,11 @@ class DriveServer {
     const chave = this.ganchos.chaveCifra ? this.ganchos.chaveCifra() : null;
     const parts = [];
     const t = this._track('enviando', name, total || 0);
+    if (req.socket) req.socket.setTimeout(0);
+    if (res.setTimeout) res.setTimeout(0);
     t.path = p;
+    t.speed = 0;
+    t.status = 'Preparing…';
     let ref = null, envio = null, noEnvio = 0, enviadoAntes = 0;
     let fim = false, cancelado = false, canceladoUsuario = false;
     // Cancel from the Transfers card in the app: stop sending, drop the parts already finalized and
@@ -284,16 +296,27 @@ class DriveServer {
     };
     try {
       ref = this.ganchos.canalPara ? await this.ganchos.canalPara(p) : null;
+      t.status = 'Uploading';
       const abrir = () => {
         const i = parts.length;
         const tam = total !== null ? Math.min(PART_SIZE, total - i * PART_SIZE) : null;
         const multi = nPartes === null ? null : nPartes > 1;
         const nomeTg = chave ? `${crypto.randomBytes(8).toString('hex')}.tdc` : (multi || (multi === null && i > 0) ? `${name}.parte${String(i + 1).padStart(3, '0')}` : name);
-        envio = this.storage.novoEnvio({ nome: nomeTg, tamanho: tam, ref, cifrar: chave, onProgress: (n) => { t.done = enviadoAntes + n; if (Date.now() - (t.aviso || 0) > 1000) { t.aviso = Date.now(); this.onActivity(); } } });
+        envio = this.storage.novoEnvio({ nome: nomeTg, tamanho: tam, ref, cifrar: chave, onProgress: (n) => {
+          t.done = enviadoAntes + n;
+          const now = Date.now();
+          if (now - (t.aviso || 0) > 350) {
+            t.speed = t.done / Math.max((now - t.started) / 1000, 0.25);
+            t.aviso = now;
+            this.onActivity();
+          }
+        } });
         noEnvio = 0;
       };
       const fechar = async () => {
         const i = parts.length;
+        t.status = nPartes > 1 ? `Finalizing part ${i + 1}/${nPartes}…` : 'Finalizing…';
+        this.onActivity();
         const caption = chave ? '🔒 Telecloudx (encrypted file)' : `📁 ${p}${nPartes > 1 || (nPartes === null && i > 0) ? ` (part ${i + 1}${nPartes ? '/' + nPartes : ''})` : ''}`;
         const r = await envio.concluir(caption);
         enviadoAntes += r.size;
@@ -301,6 +324,7 @@ class DriveServer {
         if (r.cx) x.cx = r.cx;
         parts.push(x);
         envio = null;
+        t.status = 'Uploading';
       };
       req.on('aborted', () => { fim = true; });
       // Some resets fire 'close' without 'aborted'; req.complete tells a fully received body apart.

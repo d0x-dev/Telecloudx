@@ -530,12 +530,12 @@
           <h2>Upload mode</h2>
           <div class="radio-cards">
             <label class="chave opcao radio-card">
-              <input type="radio" name="modoEnvio" value="direto">
-              <span><b>Direct upload (recommended)</b><br><small>Streams straight to Telegram without filling drive C:.</small></span>
+              <input type="radio" name="modoEnvio" value="cache">
+              <span><b>With disk cache (recommended)</b><br><small>Shows the live Windows copy/move progress bar, prevents Explorer from freezing, handles large files reliably, and uploads right away in the background.</small></span>
             </label>
             <label class="chave opcao radio-card">
-              <input type="radio" name="modoEnvio" value="cache">
-              <span><b>With disk cache</b><br><small>Fast copy completion; background upload. Uses cache folder space.</small></span>
+              <input type="radio" name="modoEnvio" value="direto">
+              <span><b>Direct upload (low disk space)</b><br><small>Streams straight to Telegram without keeping a full local cache. Copies wait for Telegram upload speed.</small></span>
             </label>
           </div>
           <label id="lblCache" class="oculto">Maximum upload cache size (GB)<input id="optCache" type="number" min="1" max="500"></label>

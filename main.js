@@ -311,9 +311,9 @@ const LOGIN_ITEM = { path: process.env.PORTABLE_EXECUTABLE_FILE || process.execP
 ipcMain.handle('opcoes', wrap(() => ({
   autoMount: config.autoMount !== false,
   autoStart: app.getLoginItemSettings(LOGIN_ITEM).openAtLogin,
-  cacheSizeGB: config.cacheSizeGB || 10,
+  cacheSizeGB: config.cacheSizeGB || 25,
   miniaturas: config.miniaturas !== false,
-  modoEnvio: config.modoEnvio === 'cache' ? 'cache' : 'direto',
+  modoEnvio: config.modoEnvio === 'direto' ? 'direto' : 'cache',
   cachePreviasMB: engine._limitePrevias(),
   pastaCache: engine._pastaCache(),
   pastaCachePadrao: !config.pastaCache,

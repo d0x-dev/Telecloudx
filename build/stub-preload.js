@@ -6,12 +6,13 @@ const canais = [
   'estado', 'enviarCodigo', 'entrar', 'senha', 'qrIniciar', 'qrCancelar', 'pararReconexao',
   'limparPrevias', 'cancelarTransferencia', 'montar', 'desmontar', 'instalarWinfsp', 'abrirUnidade', 'letras', 'backup',
   'conversas', 'salvarSync', 'sincronizar', 'buscarMudancas', 'reativarPasta', 'esquecerPasta',
+  'backupInfo', 'backupSaveConfig', 'backupPickFolder', 'backupRemoveFolder', 'backupStart', 'backupCancel', 'setTheme',
   'sair', 'abrirDados', 'opcoes', 'salvarOpcoes', 'escolherPastaCache', 'validarChaveApi',
   'salvarChaveApi', 'limparChaveApi', 'cifraLigar', 'cifraDesligar', 'cifraDesbloquear', 'cifraTrocar',
   'verificarAtualizacao', 'ignorarAtualizacao', 'abrirAtualizacao',
 ];
 
-let estadoAtual = { status: 'desconectado', hasApi: false, variante: 'public', user: null, qr: null, sync: { pastas: [] }, stats: { bytes: 0, files: 0, dirs: 0 }, freeLetters: ['T', 'U'], letter: 'T', miniaturas: null, previas: null, cifra: null, apiKey: null, winfsp: true, channel: null, activity: [], log: [] };
+let estadoAtual = { status: 'desconectado', hasApi: false, variante: 'public', user: null, qr: null, sync: { pastas: [] }, backup: { enabled: false, folders: [], folderInfo: [], mode: 'interval', intervalMin: 60, dailyTime: '03:00', exclusions: [], excludeHidden: true, maxFileSizeMB: 0, versioning: 'replace', running: false, nextRunAt: null, lastRunAt: null, session: { scanned: 0, uploaded: 0, skipped: 0, failed: 0, totalBytes: 0, doneBytes: 0, currentFile: '', errors: [] } }, theme: 'dark', stats: { bytes: 0, files: 0, dirs: 0 }, freeLetters: ['T', 'U'], letter: 'T', miniaturas: null, previas: null, cifra: null, apiKey: null, winfsp: true, channel: null, activity: [], log: [] };
 const api = {};
 const respostas = {};
 const chamadas = [];

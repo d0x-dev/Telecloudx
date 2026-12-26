@@ -46,11 +46,12 @@ const PROBE = `(async () => {
     setupMode: el('telaLogin').classList.contains('modo-chave'),
   };
 
-  // 4) signed in: full header with Drive / Sync / Options / Log
+  // 4) signed in: full sidebar with Drive / Backup / Sync / Options / Log
   render({ ...base, status: 'conectado', hasApi: true, user: { name: 'Tester' }, sync: { pastas: [] } });
   out.signedIn = {
     nav: !nav.classList.contains('oculto'),
-    navButtons: [...document.querySelectorAll('.nav')].filter((b) => !b.classList.contains('oculto')).map((b) => b.textContent),
+    sidebar: vis('sidebar'),
+    navButtons: [...document.querySelectorAll('.nav')].filter((b) => !b.classList.contains('oculto')).map((b) => b.textContent.trim()),
     driveScreen: vis('telaUnidade'),
     setupMode: el('telaLogin').classList.contains('modo-chave'),
   };
@@ -110,7 +111,7 @@ app.whenReady().then(async () => {
     publicFirstRun: { navHidden: true, setupMode: true, keyForm: true, qrHidden: true, tabsHidden: true, changeKeyHidden: true, loginScreen: true },
     publicWithKey: { navHidden: true, setupMode: false, keyFormHidden: true, qr: true, tabs: true, changeKey: true },
     personalFirstRun: { navHidden: true, qr: true, changeKeyHidden: true, setupMode: false },
-    signedIn: { nav: true, navButtons: ['Drive', 'Sync', 'Options', 'Log'], driveScreen: true, setupMode: false },
+    signedIn: { nav: true, sidebar: true, navButtons: ['Drive', 'Backup', 'Sync', 'Options', 'Log'], driveScreen: true, setupMode: false },
     changeKey: { keyForm: true, qrHidden: true, cancelVisible: true, changeKeyHidden: true },
     badKey: { erroVisivel: true, erroMencionaApiId: true, formMasih: true, qrHidden: true, campoPreservado: true },
   };

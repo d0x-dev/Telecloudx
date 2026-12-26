@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
@@ -7,484 +7,636 @@
 <title>Telecloudx</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="signed-out">
 <div class="ambient" aria-hidden="true">
   <span class="orb orb-1"></span>
   <span class="orb orb-2"></span>
   <span class="orb orb-3"></span>
-  <div class="grain"></div>
 </div>
 
-<header class="topo">
-  <div class="marca">
-    <div class="app-squircle">
-      <img src="../assets/icon.png" alt="Telecloudx">
-    </div>
-    <div class="marca-txt">
-      <b>Telecloudx</b>
-      <small>Cloud Drive for Windows</small>
-    </div>
-  </div>
-  <nav class="seg-nav oculto" aria-label="Primary navigation">
-    <span class="seg-thumb" id="navThumb" aria-hidden="true"></span>
-    <button class="nav ativo" data-tela="unidade">Drive</button>
-    <button class="nav" data-tela="sync">Sync</button>
-    <button class="nav" data-tela="opcoes">Options</button>
-    <button class="nav" data-tela="registro">Log</button>
-  </nav>
-  <div class="usuario" id="usuario"></div>
-</header>
+<!-- Floating theme switch shown only on the sign-in screen -->
+<button class="theme-float" id="btThemeFloat" type="button" aria-label="Toggle theme" title="Toggle Dark / Light theme">
+  <svg class="icon-moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 11.8A6.8 6.8 0 0 1 8.2 3.5a6.8 6.8 0 1 0 8.3 8.3Z"/></svg>
+  <svg class="icon-sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 2.5v1.6M10 15.9v1.6M4.7 4.7l1.1 1.1M14.2 14.2l1.1 1.1M2.5 10h1.6M15.9 10h1.6M4.7 15.3l1.1-1.1M14.2 5.8l1.1-1.1"/></svg>
+</button>
 
-<main>
-  <!-- Shown only when GitHub has a release newer than this build (checked at most once an hour). -->
-  <div class="aviso atualizacao oculto" id="avisoAtualizacao">
-    <span class="pill-dot pulse-silver" aria-hidden="true"></span>
-    <span id="txtAtualizacao"></span>
-    <button class="prim sm" id="btBaixarAtualizacao">Download</button>
-    <button class="sec sm" id="btIgnorarAtualizacao">Skip this version</button>
-  </div>
+<div class="app-shell" id="appShell">
+  <!-- Left Apple-style Liquid Glass Sidebar -->
+  <aside class="sidebar oculto" id="sidebar" aria-label="Sidebar">
+    <div class="side-brand">
+      <div class="app-squircle">
+        <img src="../assets/icon.png" alt="Telecloudx">
+      </div>
+      <div class="marca-txt">
+        <b>Telecloudx</b>
+        <small>Cloud Drive</small>
+      </div>
+    </div>
 
-  <!-- Login: QR Code or phone -->
-  <section id="telaLogin" class="tela oculto">
-    <div class="login-hero">
-      <div class="login-orb-wrap" aria-hidden="true">
-        <span class="login-ring ring-a"></span>
-        <span class="login-ring ring-b"></span>
-        <div class="login-app-icon">
-          <img src="../assets/icon.png" alt="">
+    <nav class="side-nav oculto" id="sideNav" aria-label="Primary navigation">
+      <span class="nav-thumb" id="navThumb" aria-hidden="true"></span>
+      <button class="nav ativo" data-tela="unidade" type="button">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2.5"/><path d="M2.5 11.5h15"/><circle cx="6.2" cy="13.8" r="0.8" fill="currentColor" stroke="none"/></svg>
+        <span class="nav-label">Drive</span>
+      </button>
+      <button class="nav" data-tela="backup" type="button">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5a6.5 6.5 0 1 1-6.1 4.3"/><path d="M3.5 4.2v3.6h3.6"/><path d="M10 7v3.4l2.3 1.4"/></svg>
+        <span class="nav-label">Backup</span>
+      </button>
+      <button class="nav" data-tela="sync" type="button">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.8 6.4A5.8 5.8 0 0 0 4.9 8.2"/><path d="M4.2 5.4v3h3"/><path d="M5.2 13.6a5.8 5.8 0 0 0 9.9-1.8"/><path d="M15.8 14.6v-3h-3"/></svg>
+        <span class="nav-label">Sync</span>
+      </button>
+      <button class="nav" data-tela="opcoes" type="button">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v1.6M10 15.6v1.6M4.9 4.9l1.1 1.1M14 14l1.1 1.1M2.8 10h1.6M15.6 10h1.6M4.9 15.1L6 14M14 6l1.1-1.1"/></svg>
+        <span class="nav-label">Options</span>
+      </button>
+      <button class="nav" data-tela="registro" type="button">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h12M4 10h9M4 14.5h11"/></svg>
+        <span class="nav-label">Log</span>
+      </button>
+    </nav>
+
+    <div class="side-bottom">
+      <div class="theme-switch" id="themeSwitch" role="group" aria-label="Appearance theme">
+        <span class="seg-thumb" id="themeThumb" aria-hidden="true"></span>
+        <button class="theme-opt ativo" id="btThemeDark" data-theme-val="dark" type="button">Dark</button>
+        <button class="theme-opt" id="btThemeLight" data-theme-val="light" type="button">Light</button>
+      </div>
+
+      <div class="side-drive-card" id="sideDriveCard">
+        <div class="side-drive-head">
+          <span class="side-drive-title" id="sideDriveTitle">Drive Standby</span>
+          <span class="live-dot" id="sideDriveDot" aria-hidden="true"></span>
+        </div>
+        <div class="side-drive-sub" id="sideDriveSub">0 B indexed</div>
+        <button class="side-drive-btn" id="btSideDriveAction" type="button">Mount drive</button>
+      </div>
+
+      <div class="side-footer">
+        <div class="usuario" id="usuario"></div>
+        <span class="side-version" id="versaoApp">v0.11.1</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="workspace" id="workspace">
+    <!-- Shown only when GitHub has a release newer than this build -->
+    <div class="aviso atualizacao oculto" id="avisoAtualizacao">
+      <span class="live-dot pulse-mono" aria-hidden="true"></span>
+      <span id="txtAtualizacao"></span>
+      <button class="prim sm" id="btBaixarAtualizacao" type="button">Download</button>
+      <button class="sec sm" id="btIgnorarAtualizacao" type="button">Skip</button>
+    </div>
+
+    <!-- Login: QR Code or phone -->
+    <section id="telaLogin" class="tela oculto">
+      <div class="login-wrap">
+        <div class="login-hero">
+          <div class="login-orb-wrap" aria-hidden="true">
+            <span class="login-ring ring-a"></span>
+            <span class="login-ring ring-b"></span>
+            <div class="login-app-icon">
+              <img src="../assets/icon.png" alt="">
+            </div>
+          </div>
+          <h1>Sign in to Telegram</h1>
+          <p class="sub">Your private <b>Telecloudx</b> channel is created automatically and mounted as a Windows drive inside This PC.</p>
+        </div>
+
+        <p class="erro-inline oculto" id="semChave">This copy has no Telegram app key yet. Enter your own api_id and api_hash below to sign in.</p>
+
+        <div class="cartao glass-card oculto" id="passoChave">
+          <div class="card-head">
+            <h2>Telegram app key</h2>
+            <span class="mono-chip">Setup</span>
+          </div>
+          <p class="dica">Register an app key at <b>my.telegram.org</b> → API development tools, then paste both values here. They stay on this computer only.</p>
+          <div class="linha">
+            <label>api_id<input id="apiIdLogin" inputmode="numeric" placeholder="1234567" autocomplete="off"></label>
+            <label>api_hash<input id="apiHashLogin" type="password" placeholder="32 hex characters" autocomplete="off"></label>
+          </div>
+          <p class="erro-inline oculto" id="erroChave"></p>
+          <div class="acoes">
+            <button class="prim" id="btSalvarChaveLogin" type="button">Save and continue</button>
+            <button class="sec oculto" id="btCancelarChave" type="button">Back to sign in</button>
+          </div>
+        </div>
+
+        <div class="cartao glass-card reconnect-card oculto" id="passoReconectando">
+          <div class="reconnect-visual" aria-hidden="true">
+            <span class="ios-spinner lg"></span>
+          </div>
+          <h2>Signing in to your account…</h2>
+          <p class="dica" id="dicaReconectando">Using your saved login. No need to scan again.</p>
+          <div class="barra"><i class="anda"></i></div>
+          <div class="acoes"><button class="sec" id="btOutraConta" type="button">Sign in with another account</button></div>
+        </div>
+
+        <div class="abas seg-control" id="abas" role="tablist" aria-label="Sign-in method">
+          <span class="seg-thumb" id="abaThumb" aria-hidden="true"></span>
+          <button class="aba ativo" data-aba="qr" role="tab" aria-selected="true" type="button">QR Code</button>
+          <button class="aba" data-aba="tel" role="tab" aria-selected="false" type="button">Phone</button>
+        </div>
+
+        <div class="cartao glass-card qrcartao" id="passoQr">
+          <div class="qrbox">
+            <span class="qr-scan" aria-hidden="true"></span>
+            <img id="qrImg" alt="Login QR Code">
+            <div id="qrCarregando" class="qrcarr">
+              <span class="ios-spinner dark"></span>
+              <span>Generating QR Code…</span>
+            </div>
+          </div>
+          <div class="qr-copy">
+            <h2>Scan to connect</h2>
+            <ol class="passos">
+              <li>Open <b>Telegram</b> on your phone.</li>
+              <li>Go to <b>Settings → Devices → Link Desktop Device</b>.</li>
+              <li>Point your camera at this QR Code.</li>
+            </ol>
+            <div class="login-hint-pill"><span class="live-dot pulse-mono" aria-hidden="true"></span><span>Live session handshake active</span></div>
+          </div>
+        </div>
+
+        <div class="cartao glass-card auth-card oculto" id="passoTel">
+          <div class="card-head">
+            <h2>Your number</h2>
+            <span class="mono-chip">SMS / App</span>
+          </div>
+          <label>Your Telegram number (with country code)<input id="tel" placeholder="+1 555 000 0000" inputmode="tel" autocomplete="off"></label>
+          <p class="dica tel-preview" id="telPrevia"></p>
+          <div class="acoes"><button class="prim" id="btCodigo" type="button">Send code</button></div>
+        </div>
+
+        <div class="cartao glass-card auth-card oculto" id="passoCod">
+          <div class="card-head">
+            <h2>Verification code</h2>
+            <span class="mono-chip">2-Step</span>
+          </div>
+          <p class="dica" id="dicaCod">Enter the code that arrived in your Telegram app.</p>
+          <label>Code<input id="cod" class="code-input" inputmode="numeric" maxlength="8" placeholder="12345"></label>
+          <div class="acoes">
+            <button class="prim" id="btEntrar" type="button">Sign in</button>
+            <button class="sec" id="btVoltarTel" type="button">Back</button>
+          </div>
+        </div>
+
+        <div class="cartao glass-card auth-card oculto" id="passoSenha">
+          <div class="card-head">
+            <h2>Two-step verification</h2>
+            <span class="mono-chip">Cloud Lock</span>
+          </div>
+          <p class="dica">Your account has a two-step password. Enter it to finish.</p>
+          <label>Telegram cloud password<input id="senha" type="password" autocomplete="off"></label>
+          <div class="acoes"><button class="prim" id="btSenha" type="button">Confirm</button></div>
+        </div>
+
+        <div class="acoes center-actions oculto" id="linhaTrocarChave">
+          <button class="sec sm" id="btTrocarChave" type="button">Change app key</button>
+        </div>
+
+        <footer class="login-foot"><b>Telecloudx</b> · Cloud Drive for Windows</footer>
+      </div>
+    </section>
+
+    <!-- Drive panel -->
+    <section id="telaUnidade" class="tela oculto">
+      <div class="disco glass-hero" id="disco">
+        <div class="disco-icone">
+          <span class="disco-ring" id="discoRing" aria-hidden="true"></span>
+          <img src="../assets/icon.png" alt="Telecloudx Drive">
+        </div>
+        <div class="disco-info">
+          <div class="disco-title-row">
+            <h1 id="discoTitulo">Telecloudx</h1>
+            <span class="status-pill" id="discoBadge">
+              <span class="live-dot" id="liveStatusDot" aria-hidden="true"></span>
+              <span id="discoBadgeTxt">Standby</span>
+            </span>
+          </div>
+          <p id="discoSub" class="sub">Unmounted</p>
+          <div class="barra thick"><i id="discoBarraFill"></i></div>
+          <div class="disco-meta">
+            <small id="discoUso">0 B used · unlimited space</small>
+            <small class="mono-dim">MTProto · WinFsp · WebDAV</small>
+          </div>
+        </div>
+        <div class="disco-acoes">
+          <label class="letra"><span>Drive letter</span><select id="letra"></select></label>
+          <button class="prim" id="btMontar" type="button">Mount drive</button>
+          <button class="prim oculto" id="btAbrir" type="button">Open in Explorer</button>
+          <button class="sec oculto" id="btDesmontar" type="button">Unmount</button>
         </div>
       </div>
-      <h1>Sign in to <span class="neon">Telegram</span></h1>
-      <p class="sub">After signing in everything is automatic: the private channel <b>Telecloudx</b> is created in your account and your Windows drive mounts in This PC.</p>
-    </div>
 
-    <div class="aviso beta">
-      <span class="badge-icon" aria-hidden="true">!</span>
-      <div><b>Beta version.</b> Telecloudx is still being tested: only use it with files you have a copy of somewhere else. Don't put your only personal or important files here for now.</div>
-    </div>
-
-    <p class="erro-inline oculto" id="semChave">This copy has no Telegram app key yet. Enter your own api_id and api_hash below to be able to sign in.</p>
-
-    <div class="cartao glass-card oculto" id="passoChave">
-      <div class="card-head">
-        <h2>Telegram app key</h2>
-        <span class="silver-chip">Setup</span>
-      </div>
-      <p class="dica">Telecloudx talks to Telegram with an app key registered at <b>my.telegram.org</b> → API development tools. Create one (free), then paste the two values here. They are stored on this computer only.</p>
-      <div class="linha">
-        <label>api_id<input id="apiIdLogin" inputmode="numeric" placeholder="1234567" autocomplete="off"></label>
-        <label>api_hash<input id="apiHashLogin" type="password" placeholder="32 hex characters" autocomplete="off"></label>
-      </div>
-      <p class="erro-inline oculto" id="erroChave"></p>
-      <div class="acoes">
-        <button class="prim" id="btSalvarChaveLogin">Save and continue</button>
-        <button class="sec oculto" id="btCancelarChave">Back to sign in</button>
-      </div>
-    </div>
-
-    <div class="cartao glass-card reconnect-card oculto" id="passoReconectando">
-      <div class="reconnect-visual" aria-hidden="true">
-        <span class="ios-spinner lg"></span>
-      </div>
-      <h2>Signing in to your account...</h2>
-      <p class="dica" id="dicaReconectando">Using your saved login. No need to scan again.</p>
-      <div class="barra"><i class="anda"></i></div>
-      <div class="acoes"><button class="sec" id="btOutraConta">Sign in with another account</button></div>
-    </div>
-
-    <div class="abas seg-control" id="abas" role="tablist" aria-label="Sign-in method">
-      <span class="seg-thumb" id="abaThumb" aria-hidden="true"></span>
-      <button class="aba ativo" data-aba="qr" role="tab" aria-selected="true">QR Code</button>
-      <button class="aba" data-aba="tel" role="tab" aria-selected="false">Phone</button>
-    </div>
-
-    <div class="cartao glass-card qrcartao" id="passoQr">
-      <div class="qrbox">
-        <span class="qr-scan" aria-hidden="true"></span>
-        <img id="qrImg" alt="Login QR Code">
-        <div id="qrCarregando" class="qrcarr">
-          <span class="ios-spinner dark"></span>
-          <span>Generating QR Code…</span>
+      <div class="grade">
+        <div class="numero glass-stat">
+          <span class="stat-label">Files</span>
+          <b id="nArq">0</b>
+          <span class="stat-sub">indexed</span>
+        </div>
+        <div class="numero glass-stat">
+          <span class="stat-label">Folders</span>
+          <b id="nPastas">0</b>
+          <span class="stat-sub">channels</span>
+        </div>
+        <div class="numero glass-stat">
+          <span class="stat-label">Storage</span>
+          <b id="nUso">0 B</b>
+          <span class="stat-sub">on Telegram</span>
+        </div>
+        <div class="numero glass-stat">
+          <span class="stat-label">Driver</span>
+          <b id="nModo">—</b>
+          <span class="stat-sub">mount mode</span>
         </div>
       </div>
-      <div class="qr-copy">
-        <h2>Scan to connect</h2>
-        <ol class="passos">
-          <li>Open <b>Telegram</b> on your phone.</li>
-          <li>Go to <b>Settings → Devices → Link Desktop Device</b>.</li>
-          <li>Point your camera at this QR Code.</li>
-        </ol>
-        <div class="login-hint-pill"><span class="live-dot pulse-silver" aria-hidden="true"></span><span>Live session handshake active</span></div>
-      </div>
-    </div>
 
-    <div class="cartao glass-card auth-card oculto" id="passoTel">
-      <div class="card-head">
-        <h2>Your number</h2>
-        <span class="silver-chip">SMS / App</span>
-      </div>
-      <label>Your Telegram number (with country code)<input id="tel" placeholder="+1 555 000 0000" inputmode="tel" autocomplete="off"></label>
-      <p class="dica tel-preview" id="telPrevia"></p>
-      <div class="acoes"><button class="prim" id="btCodigo">Send code</button></div>
-    </div>
-
-    <div class="cartao glass-card auth-card oculto" id="passoCod">
-      <div class="card-head">
-        <h2>Verification code</h2>
-        <span class="silver-chip">2-Step</span>
-      </div>
-      <p class="dica" id="dicaCod">Enter the code that arrived in your Telegram app.</p>
-      <label>Code<input id="cod" class="code-input" inputmode="numeric" maxlength="8" placeholder="12345"></label>
-      <div class="acoes">
-        <button class="prim" id="btEntrar">Sign in</button>
-        <button class="sec" id="btVoltarTel">Back</button>
-      </div>
-    </div>
-
-    <div class="cartao glass-card auth-card oculto" id="passoSenha">
-      <div class="card-head">
-        <h2>Two-step verification</h2>
-        <span class="silver-chip">Cloud Lock</span>
-      </div>
-      <p class="dica">Your account has a two-step password. Enter it to finish.</p>
-      <label>Telegram cloud password<input id="senha" type="password" autocomplete="off"></label>
-      <div class="acoes"><button class="prim" id="btSenha">Confirm</button></div>
-    </div>
-
-    <div class="acoes center-actions oculto" id="linhaTrocarChave">
-      <button class="sec sm" id="btTrocarChave">Change app key</button>
-    </div>
-  </section>
-
-  <!-- Drive panel -->
-  <section id="telaUnidade" class="tela oculto">
-    <div class="aviso beta">
-      <span class="badge-icon" aria-hidden="true">!</span>
-      <div><b>Beta version.</b> Telecloudx is still being tested: only use it with files you have a copy of somewhere else. Don't put your only personal or important files here for now.</div>
-    </div>
-
-    <div class="disco glass-hero" id="disco">
-      <div class="disco-icone">
-        <span class="disco-ring" id="discoRing" aria-hidden="true"></span>
-        <img src="../assets/icon.png" alt="Telecloudx Drive">
-      </div>
-      <div class="disco-info">
-        <div class="disco-title-row">
-          <h1 id="discoTitulo">Telecloudx</h1>
-          <span class="status-pill" id="discoBadge">
-            <span class="live-dot" id="liveStatusDot" aria-hidden="true"></span>
-            <span id="discoBadgeTxt">Standby</span>
-          </span>
+      <div class="split-grid">
+        <div class="cartao glass-card">
+          <div class="card-head">
+            <h2>Transfers</h2>
+            <span class="mono-chip" id="transferCountPill">Idle</span>
+          </div>
+          <div id="atividade" class="atividade"><p class="vazio">No transfers right now.</p></div>
         </div>
-        <p id="discoSub" class="sub">Unmounted</p>
-        <div class="barra thick"><i id="discoBarraFill" style="width:12%"></i></div>
-        <div class="disco-meta">
-          <small id="discoUso">∞ free</small>
-          <small class="mono-dim">MTProto · WinFsp · WebDAV</small>
+
+        <div class="cartao glass-card live-card">
+          <div class="card-head">
+            <h2>Live preview</h2>
+            <span class="mono-chip">Real-time</span>
+          </div>
+          <div class="live-meter">
+            <div class="live-meter-head">
+              <span>Thumbnails &amp; icons</span>
+              <b id="liveThumbPct">0%</b>
+            </div>
+            <div class="barra slim"><i id="liveThumbFill"></i></div>
+            <small class="dica" id="liveThumbText">Starts when the drive is mounted.</small>
+          </div>
+          <div class="live-meter">
+            <div class="live-meter-head">
+              <span>Read cache</span>
+              <b id="liveCachePct">0%</b>
+            </div>
+            <div class="barra slim"><i id="liveCacheFill"></i></div>
+            <small class="dica" id="liveCacheText">Calculating cache usage…</small>
+          </div>
+          <div class="live-log-strip">
+            <span class="live-dot pulse-mono" aria-hidden="true"></span>
+            <span id="liveLogLine">Waiting for drive activity…</span>
+          </div>
         </div>
       </div>
-      <div class="disco-acoes">
-        <label class="letra"><span>Drive letter</span><select id="letra"></select></label>
-        <button class="prim" id="btMontar">Mount drive</button>
-        <button class="prim oculto" id="btAbrir">Open in Explorer</button>
-        <button class="sec oculto" id="btDesmontar">Unmount</button>
-      </div>
-    </div>
 
-    <div class="grade">
-      <div class="numero glass-stat">
-        <span class="stat-label">Files</span>
-        <b id="nArq">0</b>
-        <span class="stat-sub">indexed</span>
+      <!-- Compact Auto Backup strip on Drive -->
+      <div class="cartao glass-card backup-strip" id="driveBackupCard">
+        <div class="backup-strip-main">
+          <div class="backup-strip-title">
+            <h2>Auto Backup</h2>
+            <span class="mono-chip" id="driveBackupBadge">Off</span>
+          </div>
+          <p class="dica" id="driveBackupSub">Select local folders to back up automatically to Telegram.</p>
+          <div class="barra slim oculto" id="driveBackupProgWrap"><i id="driveBackupFill"></i></div>
+        </div>
+        <div class="backup-strip-actions">
+          <button class="sec sm" id="btDriveBackupNow" type="button">Back up now</button>
+          <button class="prim sm" id="btDriveBackupOpen" type="button">Manage</button>
+        </div>
       </div>
-      <div class="numero glass-stat">
-        <span class="stat-label">Folders</span>
-        <b id="nPastas">0</b>
-        <span class="stat-sub">channels</span>
-      </div>
-      <div class="numero glass-stat">
-        <span class="stat-label">Storage</span>
-        <b id="nUso">0 B</b>
-        <span class="stat-sub">on Telegram</span>
-      </div>
-      <div class="numero glass-stat">
-        <span class="stat-label">Driver</span>
-        <b id="nModo">—</b>
-        <span class="stat-sub">mount mode</span>
-      </div>
-    </div>
 
-    <div class="split-grid">
+      <div class="aviso oculto" id="avisoWinfsp">
+        <span>The <b>WinFsp</b> component is missing: without it the drive only accepts files up to 50 MB. Install it directly from Telecloudx.</span>
+        <button class="prim sm" id="btWinfsp" type="button">Install WinFsp</button>
+      </div>
+    </section>
+
+    <!-- Auto Backup panel -->
+    <section id="telaBackup" class="tela oculto">
+      <div class="page-head split-head">
+        <div>
+          <h1>Auto Backup</h1>
+          <p class="sub">Back up chosen local folders automatically into <b>/Backups</b> on Telegram with smart change detection, exclusions, and version history.</p>
+        </div>
+        <div class="head-actions">
+          <label class="inline-switch">
+            <span>Enabled</span>
+            <input type="checkbox" class="ios-toggle" id="optBackupEnabled">
+          </label>
+          <button class="prim sm" id="btBackupRun" type="button">Back up now</button>
+          <button class="sec sm oculto" id="btBackupCancel" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <div class="cartao glass-card" id="backupProgressCard">
+        <div class="backup-status-top">
+          <div>
+            <b id="backupStatusTxt">Idle</b>
+            <p class="dica" id="backupNextTxt">Automatic backup is off.</p>
+          </div>
+          <div class="backup-counters">
+            <span><b id="bkScanned">0</b> scanned</span>
+            <span><b id="bkUploaded">0</b> uploaded</span>
+            <span><b id="bkSkipped">0</b> skipped</span>
+            <span><b id="bkFailed">0</b> failed</span>
+          </div>
+        </div>
+        <div class="barra slim oculto" id="backupBarWrap"><i id="backupBarFill"></i></div>
+        <p class="dica mono-dim oculto" id="backupCurrentFile"></p>
+        <div class="backup-errors oculto" id="backupErrors"></div>
+      </div>
+
+      <div class="split-grid backup-grid">
+        <div class="cartao glass-card">
+          <div class="card-head">
+            <h2>Watched folders</h2>
+            <button class="prim sm" id="btBackupAddFolder" type="button">Add folder</button>
+          </div>
+          <p class="dica">Files inside these folders are scanned recursively and uploaded to <b>Telecloudx\Backups</b>. Unchanged files and duplicate content are skipped automatically.</p>
+          <div class="folder-list" id="backupFoldersList">
+            <p class="vazio">No folders selected yet. Click Add folder to begin.</p>
+          </div>
+        </div>
+
+        <div class="cartao glass-card">
+          <div class="card-head">
+            <h2>Schedule &amp; rules</h2>
+            <span class="mono-chip">Policy</span>
+          </div>
+          <div class="linha">
+            <label>Schedule
+              <select id="backupMode">
+                <option value="interval">At an interval</option>
+                <option value="daily">Every day at a time</option>
+              </select>
+            </label>
+            <label id="backupIntervalWrap">Interval
+              <select id="backupInterval">
+                <option value="15">15 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="120">2 hours</option>
+                <option value="360">6 hours</option>
+                <option value="720">12 hours</option>
+                <option value="1440">Once a day</option>
+              </select>
+            </label>
+            <label id="backupTimeWrap" class="oculto">Time
+              <input type="time" id="backupTime" value="03:00">
+            </label>
+          </div>
+
+          <div class="linha">
+            <label>When a file changes
+              <select id="backupVersioning">
+                <option value="replace">Replace previous copy</option>
+                <option value="keep">Keep previous versions (.versions)</option>
+              </select>
+            </label>
+            <label>Max file size (MB, 0 = none)
+              <input id="backupMaxSize" type="number" min="0" max="102400" placeholder="0">
+            </label>
+          </div>
+
+          <div class="grouped-rows">
+            <label class="chave row">
+              <span class="row-copy"><b>Skip hidden files and folders</b><small>Ignore dot-prefixed items like .git, .cache, .DS_Store</small></span>
+              <input type="checkbox" class="ios-toggle" id="backupExcludeHidden">
+            </label>
+          </div>
+
+          <div class="divider"></div>
+          <h2>Exclusion patterns</h2>
+          <p class="dica">Supports <code>*.tmp</code>, <code>.log</code>, folder names like <code>node_modules</code>, globs (<code>**/cache/**</code>), or <code>mime:video/</code>.</p>
+          <div class="linha toolbar-row">
+            <input id="backupExclInput" placeholder="e.g. *.log or node_modules" autocomplete="off" spellcheck="false">
+            <button class="sec sm" id="btBackupAddExcl" type="button">Add</button>
+          </div>
+          <div class="chip-list" id="backupExclChips"></div>
+
+          <div class="acoes">
+            <button class="prim" id="btBackupSave" type="button">Save backup settings</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sync -->
+    <section id="telaSync" class="tela oculto">
+      <div class="page-head">
+        <h1>Sync</h1>
+        <p class="sub">Brings files you already have on Telegram into the drive without re-uploading or using extra space.</p>
+      </div>
+
+      <div class="split-grid">
+        <div class="cartao glass-card">
+          <div class="card-head">
+            <h2>Mirror status</h2>
+            <span class="mono-chip">Mirror</span>
+          </div>
+          <p class="dica caminho">Telecloudx\Telegram\<b>Chat name</b>\Photos · Videos · Music · Documents</p>
+          <p class="dica">Deleting a file from that folder only removes it from the drive: the original message stays on Telegram.</p>
+          <div class="sync-status" id="syncStatus">Not synced yet.</div>
+          <div class="barra slim oculto" id="syncBarra"><i class="anda"></i></div>
+          <div class="acoes">
+            <button class="prim" id="btSincronizar" type="button">Sync now</button>
+          </div>
+          <div class="divider"></div>
+          <h2>Schedule</h2>
+          <div class="grouped-rows">
+            <label class="chave row"><span class="row-copy"><b>Sync automatically</b><small>Run background sync on schedule</small></span><input type="checkbox" class="ios-toggle" id="optSyncAuto"></label>
+          </div>
+          <div class="linha" id="agenda">
+            <label>When<select id="syncModo"><option value="intervalo">At an interval</option><option value="horario">Every day at a time</option></select></label>
+            <label id="lblIntervalo">Interval<select id="syncIntervalo">
+              <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option>
+              <option value="120">2 hours</option><option value="360">6 hours</option><option value="720">12 hours</option><option value="1440">Once a day</option>
+            </select></label>
+            <label id="lblHorario" class="oculto">Time<input type="time" id="syncHorario" value="03:00"></label>
+          </div>
+          <div class="acoes"><button class="sec" id="btSalvarAgenda" type="button">Save schedule</button></div>
+          <p class="dica" id="syncProxima"></p>
+        </div>
+
+        <div class="cartao glass-card">
+          <div class="card-head">
+            <h2>Folders = private channels</h2>
+            <span class="mono-chip">Two-way</span>
+          </div>
+          <p class="dica">Every root folder in the drive becomes a private Telegram channel with the same name. Private channels created on your phone appear here as folders.</p>
+          <div class="convs" id="listaPastas"><p class="vazio">No folders yet. Create a folder in the drive or a private channel on Telegram.</p></div>
+          <div class="divider"></div>
+          <div class="card-head">
+            <h2>Other computers</h2>
+            <button class="sec sm" id="btBuscar" type="button">Check now</button>
+          </div>
+          <p class="dica">Sign in with the same account on another PC to see changes automatically within a minute.</p>
+        </div>
+      </div>
+
       <div class="cartao glass-card">
         <div class="card-head">
-          <h2>Transfers</h2>
-          <span class="silver-chip" id="transferCountPill">Idle</span>
+          <h2>Chats to sync</h2>
+          <span class="mono-chip">Selector</span>
         </div>
-        <div id="atividade" class="atividade"><p class="vazio">No transfers right now.</p></div>
+        <div class="linha toolbar-row">
+          <input id="filtroConv" placeholder="Search chats..." spellcheck="false">
+          <button class="sec sm" id="btMarcarMeus" type="button">Only mine</button>
+          <button class="sec sm" id="btDesmarcar" type="button">Uncheck all</button>
+          <button class="prim sm" id="btSalvarConv" type="button">Save selection</button>
+        </div>
+        <div class="convs" id="listaConv"><p class="vazio">Open this tab while signed in to load your chats.</p></div>
+      </div>
+    </section>
+
+    <!-- Options -->
+    <section id="telaOpcoes" class="tela oculto">
+      <div class="page-head">
+        <h1>Options</h1>
+        <p class="sub">Appearance, mounting, caching, encryption, and account preferences.</p>
       </div>
 
-      <div class="cartao glass-card live-card">
-        <div class="card-head">
-          <h2>Live preview</h2>
-          <span class="silver-chip">Real-time</span>
-        </div>
-        <div class="live-meter">
-          <div class="live-meter-head">
-            <span>Thumbnails &amp; icons</span>
-            <b id="liveThumbPct">0%</b>
+      <div class="split-grid">
+        <div class="cartao glass-card">
+          <div class="card-head">
+            <h2>General &amp; storage</h2>
+            <span class="mono-chip">System</span>
           </div>
-          <div class="barra slim"><i id="liveThumbFill" style="width:0%"></i></div>
-          <small class="dica" id="liveThumbText">Starts when the drive is mounted.</small>
-        </div>
-        <div class="live-meter">
-          <div class="live-meter-head">
-            <span>Read cache</span>
-            <b id="liveCachePct">0%</b>
+          <label>Appearance theme
+            <select id="optTheme">
+              <option value="dark">Dark (Obsidian Black)</option>
+              <option value="light">Light (Frosted Glass)</option>
+            </select>
+          </label>
+          <div class="grouped-rows">
+            <label class="chave row"><span class="row-copy"><b>Mount automatically on startup</b><small>Reconnect your drive letter on launch</small></span><input type="checkbox" class="ios-toggle" id="optAutoMount"></label>
+            <label class="chave row"><span class="row-copy"><b>Start with Windows</b><small>Launch minimized in the system tray</small></span><input type="checkbox" class="ios-toggle" id="optAutoStart"></label>
+            <label class="chave row"><span class="row-copy"><b>Preload icons &amp; thumbnails</b><small>Cache previews so folders open instantly</small></span><input type="checkbox" class="ios-toggle" id="optMiniaturas"></label>
           </div>
-          <div class="barra slim"><i id="liveCacheFill" style="width:0%"></i></div>
-          <small class="dica" id="liveCacheText">Calculating cache usage…</small>
-        </div>
-        <div class="live-log-strip">
-          <span class="live-dot pulse-silver" aria-hidden="true"></span>
-          <span id="liveLogLine">Waiting for drive activity…</span>
-        </div>
-      </div>
-    </div>
+          <p class="dica" id="infoMiniaturas"></p>
 
-    <div class="aviso glass-warn oculto" id="avisoWinfsp">
-      <span>The <b>WinFsp</b> component is missing: without it the drive only accepts files up to 50 MB. It ships with Telecloudx, just install it (Windows will ask for permission).</span>
-      <button class="prim sm" id="btWinfsp">Install WinFsp</button>
-    </div>
-  </section>
-
-  <!-- Sync -->
-  <section id="telaSync" class="tela oculto">
-    <div class="page-head">
-      <h1>Sync</h1>
-      <p class="sub">Brings into the drive the files you already have on Telegram, organized into folders. Nothing is re-uploaded and no extra space is used.</p>
-    </div>
-
-    <div class="cartao glass-card">
-      <div class="card-head">
-        <h2>How it looks in the drive</h2>
-        <span class="silver-chip">Mirror</span>
-      </div>
-      <p class="dica caminho">Telecloudx\Telegram\<b>Chat name</b>\Photos · Videos · Music · Documents · Programs · Archives · Other</p>
-      <p class="dica">Deleting a file from that folder only removes it from the drive: the original message stays on Telegram. Stickers, GIFs, voice notes and round videos are left out.</p>
-      <div class="sync-status" id="syncStatus">Not synced yet.</div>
-      <div class="barra oculto" id="syncBarra"><i class="anda"></i></div>
-      <div class="acoes">
-        <button class="prim" id="btSincronizar">Sync now</button>
-      </div>
-
-      <div class="divider"></div>
-      <h2>Schedule</h2>
-      <div class="grouped-rows">
-        <label class="chave row"><span class="row-copy"><b>Sync automatically</b><small>Run background sync without manual clicks</small></span><input type="checkbox" class="ios-toggle" id="optSyncAuto"></label>
-      </div>
-      <div class="linha" id="agenda">
-        <label>When<select id="syncModo"><option value="intervalo">At an interval</option><option value="horario">Every day at a time</option></select></label>
-        <label id="lblIntervalo">Interval<select id="syncIntervalo">
-          <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option>
-          <option value="120">2 hours</option><option value="360">6 hours</option><option value="720">12 hours</option><option value="1440">Once a day</option>
-        </select></label>
-        <label id="lblHorario" class="oculto">Time<input type="time" id="syncHorario" value="03:00"></label>
-      </div>
-      <div class="acoes"><button class="sec" id="btSalvarAgenda">Save schedule</button></div>
-      <p class="dica" id="syncProxima"></p>
-    </div>
-
-    <div class="cartao glass-card">
-      <div class="card-head">
-        <h2>Folders = private channels</h2>
-        <span class="silver-chip">Two-way</span>
-      </div>
-      <p class="dica">Every folder you create in the drive (outside the Telegram folder) becomes a <b>private channel</b> with the same name, and its files are stored there. And every private channel you create on Telegram, even from your phone, becomes a folder here. What you send in the channel shows up in the folder, and what you delete in the channel disappears from the folder. Renaming the folder renames the channel.</p>
-      <p class="dica">Deleting the whole folder only removes it from the drive: the channel stays on Telegram, with everything, and you can bring it back here.</p>
-      <div class="convs" id="listaPastas"><p class="vazio">No folders yet. Create a folder in the drive or a private channel on Telegram.</p></div>
-    </div>
-
-    <div class="cartao glass-card">
-      <div class="card-head">
-        <h2>Chats to sync</h2>
-        <span class="silver-chip">Selector</span>
-      </div>
-      <p class="dica">Pick where to bring files from (they go into the Telegram folder). Your private channels don't show up here because they already became folders.</p>
-      <div class="linha toolbar-row">
-        <input id="filtroConv" placeholder="Search chats..." spellcheck="false">
-        <button class="sec sm" id="btMarcarMeus">Only mine</button>
-        <button class="sec sm" id="btDesmarcar">Uncheck all</button>
-      </div>
-      <div class="convs" id="listaConv"><p class="vazio">Open this tab while signed in to load your chats.</p></div>
-      <div class="acoes"><button class="sec" id="btSalvarConv">Save selection</button></div>
-    </div>
-
-    <div class="cartao glass-card">
-      <div class="card-head">
-        <h2>Other computers</h2>
-        <span class="silver-chip">Multi-PC</span>
-      </div>
-      <p class="dica">Install Telecloudx on the other computer and sign in with the <b>same account</b>. The drive shows up the same, with the same folders and files. What you change on one computer shows up on the other in about 1 minute.</p>
-      <div class="acoes"><button class="sec" id="btBuscar">Check for changes now</button></div>
-    </div>
-  </section>
-
-  <!-- Options -->
-  <section id="telaOpcoes" class="tela oculto">
-    <div class="page-head">
-      <h1>Options</h1>
-      <p class="sub">Fine-tune mounting, caching, encryption, and account preferences.</p>
-    </div>
-
-    <div class="cartao glass-card">
-      <div class="card-head">
-        <h2>General &amp; storage</h2>
-        <span class="silver-chip">System</span>
-      </div>
-      <div class="grouped-rows">
-        <label class="chave row"><span class="row-copy"><b>Mount the drive automatically on startup</b><small>Reconnect your Windows drive letter on launch</small></span><input type="checkbox" class="ios-toggle" id="optAutoMount"></label>
-        <label class="chave row"><span class="row-copy"><b>Start with Windows</b><small>Launch minimized in the system tray</small></span><input type="checkbox" class="ios-toggle" id="optAutoStart"></label>
-      </div>
-
-      <div class="divider"></div>
-      <h2>How copies go to Telegram</h2>
-      <div class="radio-cards">
-        <label class="chave opcao radio-card">
-          <input type="radio" name="modoEnvio" value="direto">
-          <span><b>Direct upload (recommended)</b><br><small>The file goes straight to Telegram while you copy. Nothing is stored on drive C:. The Windows copy window moves at the real upload pace, so it can take longer.</small></span>
-        </label>
-        <label class="chave opcao radio-card">
-          <input type="radio" name="modoEnvio" value="cache">
-          <span><b>With disk cache</b><br><small>The copy finishes fast and the upload continues in the background. It also lets you edit files right on the drive (Word, Excel). It uses space in the cache folder.</small></span>
-        </label>
-      </div>
-      <label id="lblCache" class="oculto">Maximum upload cache size (GB)<input id="optCache" type="number" min="1" max="500"></label>
-
-      <div class="divider"></div>
-      <h2>Read cache (icons and thumbnails)</h2>
-      <p class="dica">Stores only the beginning of each file (what Windows uses for thumbnails and file information), so folders open fast. Choose how much space it may use.</p>
-      <label>Maximum size<select id="optPrevias">
-        <option value="0">Off (nothing is stored)</option><option value="256">256 MB</option><option value="512">512 MB</option><option value="1024">1 GB</option>
-        <option value="2048">2 GB</option><option value="5120">5 GB</option><option value="10240">10 GB</option>
-      </select></label>
-      <p class="dica" id="infoPrevias"></p>
-
-      <div class="divider"></div>
-      <h2>Cache folder</h2>
-      <p class="dica">To avoid filling drive C:, put the cache on another drive (e.g. D:).</p>
-      <p class="dica caminho" id="infoPastaCache"></p>
-      <div class="acoes">
-        <button class="sec" id="btPastaCache">Choose another folder...</button>
-        <button class="sec" id="btPastaPadrao">Use the default folder</button>
-      </div>
-
-      <div class="divider"></div>
-      <h2>Icons and thumbnails</h2>
-      <div class="grouped-rows">
-        <label class="chave row"><span class="row-copy"><b>Preload icons &amp; thumbnails</b><small>Cache previews in the background so folders open instantly</small></span><input type="checkbox" class="ios-toggle" id="optMiniaturas"></label>
-      </div>
-      <p class="dica" id="infoMiniaturas"></p>
-      <div class="acoes">
-        <button class="prim" id="btSalvarOpc">Save</button>
-        <button class="sec" id="btLimparPrevias">Clear read cache</button>
-      </div>
-    </div>
-
-    <div class="cartao glass-card">
-      <div class="card-head">
-        <h2>File encryption (optional)</h2>
-        <span class="silver-chip">AES-256</span>
-      </div>
-      <p class="dica">Comes turned off. When you turn it on, every file you upload is <b>encrypted here on your computer</b> (AES-256) before going to Telegram. There it stays as a scrambled file with a random name: <b>nobody can open it</b>, not even Telegram itself, nor anyone who gets into your account. It only opens through Telecloudx, with your account and your encryption password.</p>
-      <div class="aviso">
-        <span class="badge-icon" aria-hidden="true">!</span>
-        <div>If you forget that password, the encrypted files cannot be recovered by anyone. And they don't open in the Telegram app on your phone, only through Telecloudx. Files already in the drive don't change: it applies to the next uploads.</div>
-      </div>
-      <p class="dica" id="cifraStatus"></p>
-      <div id="cifraNova" class="oculto">
-        <div class="linha">
-          <label>Create a password (at least 6 characters)<input type="password" id="cifraSenha1" autocomplete="new-password"></label>
-          <label>Repeat the password<input type="password" id="cifraSenha2" autocomplete="new-password"></label>
-        </div>
-        <div class="acoes"><button class="prim" id="btCifraLigar">Turn on encryption</button></div>
-      </div>
-      <div id="cifraDesbloq" class="oculto">
-        <div class="linha"><label>Encryption password<input type="password" id="cifraSenhaDesbloq" autocomplete="off"></label></div>
-        <div class="acoes"><button class="prim" id="btCifraDesbloq">Unlock on this computer</button></div>
-      </div>
-      <div id="cifraAtiva" class="oculto">
-        <div class="grouped-rows">
-          <label class="chave row"><span class="row-copy"><b>Encrypt the next uploaded files</b><small>Applies to all new uploads</small></span><input type="checkbox" class="ios-toggle" id="optCifrar"></label>
-        </div>
-        <details>
-          <summary>Change password</summary>
-          <div class="linha">
-            <label>Current password<input type="password" id="cifraAtual" autocomplete="off"></label>
-            <label>New password<input type="password" id="cifraNova1" autocomplete="new-password"></label>
-            <label>Repeat the new one<input type="password" id="cifraNova2" autocomplete="new-password"></label>
+          <div class="divider"></div>
+          <h2>Upload mode</h2>
+          <div class="radio-cards">
+            <label class="chave opcao radio-card">
+              <input type="radio" name="modoEnvio" value="direto">
+              <span><b>Direct upload (recommended)</b><br><small>Streams straight to Telegram without filling drive C:.</small></span>
+            </label>
+            <label class="chave opcao radio-card">
+              <input type="radio" name="modoEnvio" value="cache">
+              <span><b>With disk cache</b><br><small>Fast copy completion; background upload. Uses cache folder space.</small></span>
+            </label>
           </div>
-          <div class="acoes"><button class="sec" id="btCifraTrocar">Change password</button></div>
-        </details>
-      </div>
-    </div>
+          <label id="lblCache" class="oculto">Maximum upload cache size (GB)<input id="optCache" type="number" min="1" max="500"></label>
 
-    <div class="cartao glass-card">
-      <div class="card-head">
-        <h2>Telegram app key</h2>
-        <span class="silver-chip">API</span>
-      </div>
-      <p class="dica" id="chaveIntro">Telecloudx talks to Telegram with an app key (api_id and api_hash) registered at my.telegram.org.</p>
-      <p class="dica" id="chaveStatus"></p>
-      <details class="avancado" id="chaveDetalhes">
-        <summary>Use my own api_id and api_hash</summary>
-        <div class="linha">
-          <label>api_id<input id="apiId" inputmode="numeric" placeholder="1234567" autocomplete="off"></label>
-          <label>api_hash<input id="apiHash" type="password" placeholder="32 hex characters" autocomplete="off"></label>
+          <div class="divider"></div>
+          <h2>Read cache</h2>
+          <label>Maximum size<select id="optPrevias">
+            <option value="0">Off (nothing is stored)</option><option value="256">256 MB</option><option value="512">512 MB</option><option value="1024">1 GB</option>
+            <option value="2048">2 GB</option><option value="5120">5 GB</option><option value="10240">10 GB</option>
+          </select></label>
+          <p class="dica" id="infoPrevias"></p>
+          <p class="dica caminho" id="infoPastaCache"></p>
+          <div class="acoes">
+            <button class="sec sm" id="btPastaCache" type="button">Change folder…</button>
+            <button class="sec sm" id="btPastaPadrao" type="button">Default folder</button>
+            <button class="sec sm" id="btLimparPrevias" type="button">Clear cache</button>
+            <button class="prim sm" id="btSalvarOpc" type="button">Save</button>
+          </div>
         </div>
-        <p class="dica">Get them at my.telegram.org → API development tools. Keep api_hash private: it is never shown again after saving. Changing the key signs you out.</p>
-        <div class="acoes">
-          <button class="prim" id="btSalvarChave">Save key</button>
-          <button class="sec" id="btLimparChave">Use the built-in key</button>
+
+        <div class="stack-col">
+          <div class="cartao glass-card">
+            <div class="card-head">
+              <h2>File encryption</h2>
+              <span class="mono-chip">AES-256</span>
+            </div>
+            <p class="dica">Encrypts new uploads locally before sending them to Telegram. Keep the password safe: encrypted files cannot be recovered without it.</p>
+            <p class="dica" id="cifraStatus"></p>
+            <div id="cifraNova" class="oculto">
+              <div class="linha">
+                <label>Create password (6+ chars)<input type="password" id="cifraSenha1" autocomplete="new-password"></label>
+                <label>Repeat password<input type="password" id="cifraSenha2" autocomplete="new-password"></label>
+              </div>
+              <div class="acoes"><button class="prim sm" id="btCifraLigar" type="button">Turn on encryption</button></div>
+            </div>
+            <div id="cifraDesbloq" class="oculto">
+              <div class="linha"><label>Encryption password<input type="password" id="cifraSenhaDesbloq" autocomplete="off"></label></div>
+              <div class="acoes"><button class="prim sm" id="btCifraDesbloq" type="button">Unlock</button></div>
+            </div>
+            <div id="cifraAtiva" class="oculto">
+              <div class="grouped-rows">
+                <label class="chave row"><span class="row-copy"><b>Encrypt next uploaded files</b><small>Applies to new uploads</small></span><input type="checkbox" class="ios-toggle" id="optCifrar"></label>
+              </div>
+              <details>
+                <summary>Change password</summary>
+                <div class="linha">
+                  <label>Current<input type="password" id="cifraAtual" autocomplete="off"></label>
+                  <label>New<input type="password" id="cifraNova1" autocomplete="new-password"></label>
+                  <label>Repeat<input type="password" id="cifraNova2" autocomplete="new-password"></label>
+                </div>
+                <div class="acoes"><button class="sec sm" id="btCifraTrocar" type="button">Change password</button></div>
+              </details>
+            </div>
+          </div>
+
+          <div class="cartao glass-card">
+            <div class="card-head">
+              <h2>Telegram app key</h2>
+              <span class="mono-chip">API</span>
+            </div>
+            <p class="dica" id="chaveIntro">Telecloudx talks to Telegram using an api_id and api_hash registered at my.telegram.org.</p>
+            <p class="dica" id="chaveStatus"></p>
+            <details class="avancado" id="chaveDetalhes">
+              <summary>Use my own api_id and api_hash</summary>
+              <div class="linha">
+                <label>api_id<input id="apiId" inputmode="numeric" placeholder="1234567" autocomplete="off"></label>
+                <label>api_hash<input id="apiHash" type="password" placeholder="32 hex characters" autocomplete="off"></label>
+              </div>
+              <div class="acoes">
+                <button class="prim sm" id="btSalvarChave" type="button">Save key</button>
+                <button class="sec sm" id="btLimparChave" type="button">Use built-in key</button>
+              </div>
+            </details>
+          </div>
+
+          <div class="cartao glass-card">
+            <div class="card-head">
+              <h2>Account &amp; data</h2>
+              <span class="mono-chip">Session</span>
+            </div>
+            <p class="dica">Files live in the private channel <b id="nomeCanal">Telecloudx</b>. The index is backed up there automatically.</p>
+            <div class="acoes">
+              <button class="sec sm" id="btBackup" type="button">Save index now</button>
+              <button class="sec sm" id="btDados" type="button">Open data folder</button>
+              <button class="sec sm" id="btChecarAtualizacao" type="button">Check updates</button>
+              <button class="perigo sm" id="btSair" type="button">Sign out</button>
+            </div>
+          </div>
         </div>
-      </details>
-    </div>
-
-    <div class="cartao glass-card">
-      <div class="card-head">
-        <h2>Account and data</h2>
-        <span class="silver-chip">Session</span>
       </div>
-      <p class="dica">Files are stored in the private channel <b id="nomeCanal">Telecloudx</b>. The index (names and folders) is also saved in the channel, pinned.</p>
-      <div class="acoes">
-        <button class="sec" id="btBackup">Save index to Telegram now</button>
-        <button class="sec" id="btDados">Open data folder</button>
-        <button class="sec" id="btChecarAtualizacao">Check for updates</button>
-        <button class="perigo" id="btSair">Sign out</button>
+    </section>
+
+    <!-- Log -->
+    <section id="telaRegistro" class="tela oculto">
+      <div class="page-head split-head">
+        <div>
+          <h1>Log</h1>
+          <p class="sub">Real-time mount, sync, backup, and transfer events.</p>
+        </div>
+        <button class="sec sm" id="btCopyLog" type="button">Copy log</button>
       </div>
-    </div>
-  </section>
-
-  <!-- Log -->
-  <section id="telaRegistro" class="tela oculto">
-    <div class="page-head split-head">
-      <div>
-        <h1>Log</h1>
-        <p class="sub">Real-time mount, sync, and transfer events.</p>
+      <div class="cartao glass-card log-card">
+        <pre id="log" class="log"></pre>
       </div>
-      <button class="sec sm" id="btCopyLog">Copy log</button>
-    </div>
-    <div class="cartao glass-card log-card">
-      <pre id="log" class="log"></pre>
-    </div>
-  </section>
+    </section>
 
-  <div id="toast" class="toast oculto" role="status" aria-live="polite"></div>
-</main>
+    <div id="toast" class="toast oculto" role="status" aria-live="polite"></div>
+  </main>
+</div>
 
-<footer class="rodape">
-  <span><b>Telecloudx</b></span>
-  <span id="versaoApp">v0.11.1</span>
-</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

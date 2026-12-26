@@ -111,10 +111,11 @@ let config = {};
 function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
 
 function createWindow() {
+  const isLight = config.theme === 'light';
   win = new BrowserWindow({
-    width: 1080, height: 740, minWidth: 760, minHeight: 560,
-    backgroundColor: '#000000',
-    darkTheme: true,
+    width: 1140, height: 740, minWidth: 760, minHeight: 560,
+    backgroundColor: isLight ? '#f4f4f5' : '#000000',
+    darkTheme: !isLight,
     title: 'Telecloudx',
     icon: iconPath,
     autoHideMenuBar: true,
@@ -277,6 +278,21 @@ ipcMain.handle('sincronizar', wrap(() => { engine.sincronizar().catch((e) => sen
 ipcMain.handle('buscarMudancas', wrap(() => engine.buscarMudancas()));
 ipcMain.handle('reativarPasta', wrap((k) => engine.reativarPasta(k)));
 ipcMain.handle('esquecerPasta', wrap((k) => engine.esquecerPasta(k)));
+ipcMain.handle('backupInfo', wrap(() => engine.autoBackup.info()));
+ipcMain.handle('backupSaveConfig', wrap((patch) => engine.autoBackup.saveConfig(patch)));
+ipcMain.handle('backupPickFolder', wrap(async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Choose a folder to auto back up', properties: ['openDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  return engine.autoBackup.addFolder(r.filePaths[0]);
+}));
+ipcMain.handle('backupRemoveFolder', wrap((folderPath) => engine.autoBackup.removeFolder(folderPath)));
+ipcMain.handle('backupStart', wrap(() => { engine.autoBackup.runNow('manual').catch((e) => send('erro', traduz(e))); return true; }));
+ipcMain.handle('backupCancel', wrap(() => engine.autoBackup.cancel()));
+ipcMain.handle('setTheme', wrap((theme) => {
+  const t = engine.setTheme(theme);
+  if (win && !win.isDestroyed()) win.setBackgroundColor(t === 'light' ? '#f4f4f5' : '#000000');
+  return t;
+}));
 ipcMain.handle('sair', wrap(async () => { await engine.logout(); }));
 ipcMain.handle('abrirDados', wrap(() => shell.openPath(dataDir)));
 ipcMain.handle('validarChaveApi', wrap((id, hash) => validarChave(id, hash)));
@@ -292,12 +308,17 @@ ipcMain.handle('opcoes', wrap(() => ({
   cachePreviasMB: engine._limitePrevias(),
   pastaCache: engine._pastaCache(),
   pastaCachePadrao: !config.pastaCache,
+  theme: config.theme === 'light' ? 'light' : 'dark',
   portable: !!portableDir,
 })));
 ipcMain.handle('salvarOpcoes', wrap(async (o) => {
   if ('autoMount' in o) config.autoMount = !!o.autoMount;
   if ('cacheSizeGB' in o) engine.setCacheSize(o.cacheSizeGB);
   if ('miniaturas' in o) engine.setMiniaturas(o.miniaturas);
+  if ('theme' in o) {
+    const t = engine.setTheme(o.theme);
+    if (win && !win.isDestroyed()) win.setBackgroundColor(t === 'light' ? '#f4f4f5' : '#000000');
+  }
   if ('autoStart' in o) app.setLoginItemSettings({ openAtLogin: !!o.autoStart, ...LOGIN_ITEM });
   saveConfig(config);
   const remontar = engine.setOpcoesCache({ modoEnvio: o.modoEnvio, cachePreviasMB: o.cachePreviasMB, pastaCache: o.pastaCache });

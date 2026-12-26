@@ -12,6 +12,7 @@ const QRCode = require('qrcode');
 const { importarConversas, mesclarIndices, migrarCategorias, reconciliarMensagensPrincipal } = require('./sync');
 const { Pastas } = require('./pastas');
 const { Miniaturas } = require('./miniaturas');
+const { AutoBackup } = require('./backup');
 const cifra = require('./cifra');
 
 function normalizaTelefone(p) {
@@ -59,6 +60,7 @@ class Engine {
     this._filaTimer = null;
     this.index.onChange = () => { this._scheduleBackup(); this._emit(); };
     this.pastas = new Pastas(this);
+    this.autoBackup = new AutoBackup(this);
   }
 
   /** Onde ficam os caches (padrão: pasta de dados; a pessoa pode escolher outro disco em Opções). */
@@ -95,6 +97,8 @@ class Engine {
       log: this.logLines.slice(-80),
       dataDir: this.dataDir,
       sync: this._syncInfo(),
+      backup: this.autoBackup.info(),
+      theme: this.config.theme === 'light' ? 'light' : 'dark',
       previas: this.tg && this.tg.previas ? this.tg.previas.info() : null,
       miniaturas: { ...this.miniaturas.info(), ligado: this.config.miniaturas !== false },
     };
@@ -605,6 +609,7 @@ class Engine {
     const pastas = () => { if (!this._sync) this.cicloPastas(false).catch((e) => this.log('Folders:', e.errorMessage || e.message)); };
     this._tPastas = setInterval(pastas, 2 * 60 * 1000);
     this._tPastas1 = setTimeout(pastas, 10 * 1000);
+    this.autoBackup.startScheduler();
   }
 
   /** Pastas = canais: cria canais de pastas novas, detecta canais novos, traz o que chegou nos canais. */
@@ -649,6 +654,8 @@ class Engine {
   _pararTimers() {
     this._parando = true;
     clearInterval(this._tBusca); clearInterval(this._tSync); clearTimeout(this._tSync1); clearInterval(this._tPastas); clearTimeout(this._tPastas1);
+    this.autoBackup.stopScheduler();
+    this.autoBackup.cancel();
   }
 
   async _startServer() {
@@ -725,6 +732,13 @@ class Engine {
     if (!ligado) this.miniaturas.parar();
     else if (this.mounter.mode === 'rclone') this.miniaturas.iniciar(2000);
     this._emit();
+  }
+
+  setTheme(theme) {
+    this.config.theme = theme === 'light' ? 'light' : 'dark';
+    this.saveConfig(this.config);
+    this._emit();
+    return this.config.theme;
   }
 
   setCacheSize(gb) {
@@ -805,10 +819,14 @@ class Engine {
     await this.shutdown();
     if (this.tg) { await this.tg.connect().catch(() => {}); await this.tg.logout(); await this.tg.disconnect(); }
     this.config.session = ''; this.config.channel = null; this.config.lastBackupMsgId = null; this.config.chaveCifra = ''; this.config.cifrar = false;
+    if (this.config.autoBackup) this.config.autoBackup.lastRunAt = null;
     if (this.tg) this.tg.chave = null;
     this.saveConfig(this.config);
     try { fs.rmSync(path.join(this.dataDir, 'indice.json'), { force: true }); } catch {}
     try { fs.rmSync(this._arqBase(), { force: true }); } catch {}
+    try { fs.rmSync(path.join(this.dataDir, 'backup-state.json'), { force: true }); } catch {}
+    this.autoBackup.records = {};
+    this.autoBackup.folderStats = {};
     this.index._reset();
     this.user = null; this.status = 'desconectado';
     this._emit();

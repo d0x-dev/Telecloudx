@@ -5,7 +5,29 @@ let estado = null;
 let telaAtual = 'unidade';
 let aba = 'qr';
 let qrPedido = false;
-let editandoChave = false;   // public build: user asked to change the key from the login screen
+let editandoChave = false;
+
+// Theme boot (avoids flash without needing inline script under CSP)
+function applyTheme(theme) {
+  const t = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('telecloudx-theme', t); } catch {}
+  $('btThemeDark')?.classList.toggle('ativo', t === 'dark');
+  $('btThemeLight')?.classList.toggle('ativo', t === 'light');
+  const thumb = $('themeThumb');
+  if (thumb) thumb.style.transform = t === 'light' ? 'translate3d(100%, 0, 0)' : 'translate3d(0, 0, 0)';
+  if ($('optTheme') && document.activeElement !== $('optTheme')) $('optTheme').value = t;
+}
+try {
+  const savedTheme = localStorage.getItem('telecloudx-theme');
+  if (savedTheme === 'light' || savedTheme === 'dark') applyTheme(savedTheme);
+} catch {}
+
+async function switchTheme(theme) {
+  const t = theme === 'light' ? 'light' : 'dark';
+  applyTheme(t);
+  await chamar(null, 'setTheme', t);
+}
 
 const fmt = (b) => {
   if (!b) return '0 B';
@@ -16,8 +38,10 @@ const fmt = (b) => {
 
 function toast(msg, erro) {
   const t = $('toast');
-  t.textContent = msg; t.className = 'toast' + (erro ? ' erro' : '');
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('oculto'), erro ? 7000 : 3500);
+  t.textContent = msg;
+  t.className = 'toast' + (erro ? ' erro' : '');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.add('oculto'), erro ? 7000 : 3500);
 }
 
 async function chamar(botao, fn, ...args) {
@@ -26,13 +50,33 @@ async function chamar(botao, fn, ...args) {
   if (erroEl) erroEl.classList.add('oculto');
   try {
     const r = await api[fn](...args);
-    if (!r.ok) { toast(r.error, true); if (erroEl) { erroEl.textContent = r.error; erroEl.classList.remove('oculto'); } return null; }
+    if (!r.ok) {
+      toast(r.error, true);
+      if (erroEl) { erroEl.textContent = r.error; erroEl.classList.remove('oculto'); }
+      return null;
+    }
     return r.data === undefined ? true : r.data;
-  } finally { if (botao) botao.disabled = false; }
+  } finally {
+    if (botao) botao.disabled = false;
+  }
 }
 
 function mostrar(id) {
   for (const s of document.querySelectorAll('.tela')) s.classList.toggle('oculto', s.id !== id);
+}
+
+function syncNavThumb() {
+  const container = $('sideNav');
+  const thumb = $('navThumb');
+  if (!container || !thumb || container.classList.contains('oculto')) return;
+  const active = container.querySelector('.nav.ativo');
+  if (!active || active.classList.contains('oculto')) { thumb.style.opacity = '0'; return; }
+  const cRect = container.getBoundingClientRect();
+  const aRect = active.getBoundingClientRect();
+  if (!aRect.height) { thumb.style.opacity = '0'; return; }
+  thumb.style.opacity = '1';
+  thumb.style.height = `${aRect.height}px`;
+  thumb.style.transform = `translate3d(0, ${aRect.top - cRect.top - container.clientTop}px, 0)`;
 }
 
 function syncSegThumb(containerSelector, activeSelector, thumbId) {
@@ -51,39 +95,51 @@ function syncSegThumb(containerSelector, activeSelector, thumbId) {
 
 function syncAllThumbs() {
   requestAnimationFrame(() => {
-    syncSegThumb('.seg-nav', '.nav.ativo', 'navThumb');
+    syncNavThumb();
     syncSegThumb('#abas', '.aba.ativo', 'abaThumb');
   });
 }
 window.addEventListener('resize', syncAllThumbs);
 
+function goToScreen(tela) {
+  telaAtual = tela;
+  document.querySelectorAll('.nav').forEach((x) => x.classList.toggle('ativo', x.dataset.tela === tela));
+  if (tela === 'opcoes') carregarOpcoes();
+  if (tela === 'sync' && !conversas) carregarConversas();
+  if (estado) render(estado);
+}
+
 function render(s) {
   estado = s;
+  if (s.theme) applyTheme(s.theme);
   const logado = s.status === 'conectado' || s.status === 'montado';
   if (s.versao) $('versaoApp').textContent = 'v' + s.versao;
-  // The header carries navigation only after sign-in. Before that the window has a single job —
-  // take the app key (public build) or show the QR code — so Options and Log stay out of the way.
+
+  document.body.classList.toggle('signed-out', !logado);
+  $('sidebar').classList.toggle('oculto', !logado);
   document.querySelector('nav').classList.toggle('oculto', !logado);
   document.querySelectorAll('.nav').forEach((b) => b.classList.remove('oculto'));
-  $('usuario').innerHTML = s.user ? `Signed in as<br><b></b>` : '';
+
+  $('usuario').innerHTML = s.user ? `<b></b>` : '';
   if (s.user) $('usuario').querySelector('b').textContent = s.user.name || s.user.phone;
 
   const semChave = !s.hasApi;
   const publico = s.variante === 'public';
-  // The key form owns the screen when there is no key yet (first run of the public build) or when
-  // the user asked to change it from the login screen.
   const formChave = semChave || editandoChave;
   $('semChave').classList.toggle('oculto', !semChave);
   $('telaLogin').classList.toggle('modo-chave', semChave);
+
   if (!logado) {
-    telaAtual = 'unidade';   // nav is hidden while signed out: never leave a dead screen open
+    telaAtual = 'unidade';
     mostrar('telaLogin');
     $('passoChave').classList.toggle('oculto', !formChave);
     $('btCancelarChave').classList.toggle('oculto', !editandoChave);
     $('linhaTrocarChave').classList.toggle('oculto', !(publico && !formChave));
     const reconectando = s.status === 'reconectando';
     $('passoReconectando').classList.toggle('oculto', !reconectando);
-    $('dicaReconectando').textContent = s.semRede ? 'No internet, or Telegram did not answer. Retrying on its own... (your login is still saved)' : 'Using your saved login. No need to scan again.';
+    $('dicaReconectando').textContent = s.semRede
+      ? 'No internet, or Telegram did not answer. Retrying on its own… (your login is still saved)'
+      : 'Using your saved login. No need to scan again.';
     const inicio = s.status === 'desconectado' || s.status === 'aguardando-qr';
     $('abas').classList.toggle('oculto', !inicio || formChave);
     $('passoQr').classList.toggle('oculto', formChave || !(inicio && aba === 'qr'));
@@ -93,24 +149,31 @@ function render(s) {
     document.querySelectorAll('.aba').forEach((x) => x.classList.toggle('ativo', x.dataset.aba === aba));
     if (s.qr) { $('qrImg').src = s.qr.dataUrl; $('qrCarregando').classList.add('oculto'); }
     else { $('qrImg').removeAttribute('src'); $('qrCarregando').classList.remove('oculto'); }
-    // QR Code starts by itself, no clicking needed
     if (s.hasApi && !formChave && aba === 'qr' && s.status === 'desconectado' && !qrPedido) { qrPedido = true; api.qrIniciar(); }
     if (s.status === 'aguardando-qr') qrPedido = true;
   } else {
     qrPedido = false;
-    mostrar({ unidade: 'telaUnidade', sync: 'telaSync', opcoes: 'telaOpcoes', registro: 'telaRegistro' }[telaAtual]);
+    mostrar({ unidade: 'telaUnidade', backup: 'telaBackup', sync: 'telaSync', opcoes: 'telaOpcoes', registro: 'telaRegistro' }[telaAtual] || 'telaUnidade');
+    document.querySelectorAll('.nav').forEach((x) => x.classList.toggle('ativo', x.dataset.tela === telaAtual));
     renderSync(s.sync);
+    renderBackup(s.backup);
   }
 
-  // drive panel
+  // drive panel & sidebar status card
   const m = s.mounted;
   $('disco').classList.toggle('montado', !!m);
   $('discoTitulo').textContent = m ? `Telecloudx (${m.letter}:)` : 'Telecloudx';
   $('discoSub').textContent = m ? 'Mounted — open it in File Explorer like a normal drive' : (logado ? 'Ready to mount' : 'Disconnected');
   $('discoBadgeTxt').textContent = m ? 'Live' : (logado ? 'Ready' : (s.status === 'reconectando' ? 'Connecting' : 'Offline'));
-  $('liveStatusDot').className = 'live-dot' + (m ? ' online' : logado ? ' ready' : s.status === 'reconectando' ? ' pulse-silver' : '');
-  $('discoBarraFill').style.width = m ? '100%' : (logado ? '42%' : '8%');
+  $('liveStatusDot').className = 'live-dot' + (m ? ' online' : logado ? ' ready' : s.status === 'reconectando' ? ' pulse-mono' : '');
+  $('discoBarraFill').style.width = m ? '100%' : (logado ? '40%' : '8%');
   $('discoUso').textContent = `${fmt(s.stats.bytes)} used · unlimited space`;
+
+  $('sideDriveTitle').textContent = m ? `Drive ${m.letter}: Live` : (logado ? 'Drive Ready' : 'Offline');
+  $('sideDriveDot').className = 'live-dot' + (m ? ' online' : '');
+  $('sideDriveSub').textContent = `${fmt(s.stats.bytes)} · ${s.stats.files.toLocaleString('en-US')} files`;
+  $('btSideDriveAction').textContent = m ? 'Open in Explorer' : 'Mount drive';
+
   $('btMontar').classList.toggle('oculto', !!m);
   $('btAbrir').classList.toggle('oculto', !m);
   $('btDesmontar').classList.toggle('oculto', !m);
@@ -129,9 +192,10 @@ function render(s) {
   $('nModo').textContent = m ? (m.mode === 'rclone' ? 'Full' : 'Native') : '—';
   $('avisoWinfsp').classList.toggle('oculto', s.winfsp);
   if (s.channel) $('nomeCanal').textContent = s.channel.title;
+
   const mi = s.miniaturas;
   const thumbTxt = !mi || !mi.ligado ? 'Off.' : !s.mounted ? 'Starts when the drive is mounted.'
-    : mi.total ? `${mi.feitos.toLocaleString('en-US')} of ${mi.total.toLocaleString('en-US')} ready${mi.rodando ? ' — preparing...' : mi.feitos >= mi.total ? ' ✓' : ''}` : (mi.ativo ? 'Starting...' : '');
+    : mi.total ? `${mi.feitos.toLocaleString('en-US')} of ${mi.total.toLocaleString('en-US')} ready${mi.rodando ? ' — preparing…' : mi.feitos >= mi.total ? ' ✓' : ''}` : (mi.ativo ? 'Starting…' : '');
   $('infoMiniaturas').textContent = thumbTxt;
   $('liveThumbText').textContent = thumbTxt || 'Waiting for drive mount…';
   const thumbPct = mi && mi.total ? Math.min(100, Math.round((mi.feitos / mi.total) * 100)) : 0;
@@ -160,7 +224,7 @@ function render(s) {
       const pct = a.total ? Math.min(100, (a.done / a.total) * 100) : 0;
       const el = document.createElement('div');
       el.className = 'item';
-      el.innerHTML = `<span class="tipo"></span><span class="nome"></span><span class="medida"></span>${a.cancelavel ? '<button class="sec cancelar">Cancel</button>' : '<span></span>'}<div class="barra"><i style="width:${pct.toFixed(1)}%"></i></div>`;
+      el.innerHTML = `<span class="tipo"></span><span class="nome"></span><span class="medida"></span>${a.cancelavel ? '<button class="sec cancelar" type="button">Cancel</button>' : '<span></span>'}<div class="barra"><i style="width:${pct.toFixed(1)}%"></i></div>`;
       el.children[0].textContent = a.type;
       el.children[1].textContent = a.name;
       el.children[2].textContent = a.total ? `${fmt(a.done)} / ${fmt(a.total)}` : fmt(a.done);
@@ -176,24 +240,35 @@ function render(s) {
   syncAllThumbs();
 }
 
-// ---------- events ----------
-document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', async () => {
-  document.querySelectorAll('.nav').forEach((x) => x.classList.toggle('ativo', x === b));
-  telaAtual = b.dataset.tela;
-  if (telaAtual === 'opcoes') carregarOpcoes();
-  if (telaAtual === 'sync' && !conversas) carregarConversas();
-  if (estado) render(estado);
-}));
+// ---------- navigation & theme events ----------
+document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => goToScreen(b.dataset.tela)));
+$('btThemeDark').onclick = () => switchTheme('dark');
+$('btThemeLight').onclick = () => switchTheme('light');
+$('btThemeFloat').onclick = () => switchTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+$('btSideDriveAction').onclick = () => {
+  if (estado && estado.mounted) api.abrirUnidade();
+  else $('btMontar').click();
+};
+$('btDriveBackupOpen').onclick = () => goToScreen('backup');
+$('btDriveBackupNow').onclick = async () => {
+  if (!estado || !estado.backup || !estado.backup.folders.length) return goToScreen('backup');
+  if (await chamar($('btDriveBackupNow'), 'backupStart')) toast('Auto Backup started.');
+};
 
+// ---------- login ----------
 function normalizaTelefone(p) {
   let s = String(p || '').trim();
   let d = s.replace(/[^0-9]/g, '');
-  if (s.startsWith('00')) d = d.slice(2); // 00xx -> +xx
+  if (s.startsWith('00')) d = d.slice(2);
   if (d.length < 8) return null;
   return '+' + d;
 }
 
-const previa = () => { const v = $('tel').value.trim(); const n = normalizaTelefone(v); $('telPrevia').textContent = v ? (n ? 'The code will be sent to: ' + n : 'Incomplete number: include the country code, e.g. +1 555 000 0000.') : ''; };
+const previa = () => {
+  const v = $('tel').value.trim();
+  const n = normalizaTelefone(v);
+  $('telPrevia').textContent = v ? (n ? 'The code will be sent to: ' + n : 'Incomplete number: include the country code, e.g. +1 555 000 0000.') : '';
+};
 $('tel').addEventListener('input', previa);
 document.querySelectorAll('.aba').forEach((b) => b.addEventListener('click', () => {
   aba = b.dataset.aba;
@@ -203,7 +278,7 @@ document.querySelectorAll('.aba').forEach((b) => b.addEventListener('click', () 
     x.setAttribute('aria-selected', String(active));
   });
   if (aba === 'tel') { api.qrCancelar(); setTimeout(() => $('tel').focus(), 50); }
-  else qrPedido = false; // generates the QR again
+  else qrPedido = false;
   if (estado) render(estado);
   syncAllThumbs();
 }));
@@ -215,35 +290,212 @@ $('btCodigo').onclick = async () => {
 $('btVoltarTel').onclick = () => { aba = 'tel'; render({ ...estado, status: 'desconectado' }); };
 $('btEntrar').onclick = async () => {
   const r = await chamar($('btEntrar'), 'entrar', $('cod').value);
-  if (r && !r.needPassword) toast('Signed in! Mounting the drive...');
+  if (r && !r.needPassword) toast('Signed in! Mounting the drive…');
   if (r && r.needPassword) setTimeout(() => $('senha').focus(), 50);
 };
 $('btSenha').onclick = async () => {
   const r = await chamar($('btSenha'), 'senha', $('senha').value);
   $('senha').value = '';
-  if (r) toast('Signed in! Mounting the drive...');
+  if (r) toast('Signed in! Mounting the drive…');
 };
 for (const [inp, bt] of [['tel', 'btCodigo'], ['cod', 'btEntrar'], ['senha', 'btSenha']]) {
   $(inp).addEventListener('keydown', (e) => { if (e.key === 'Enter') $(bt).click(); });
 }
 
 $('btMontar').onclick = async () => {
-  toast('Mounting the drive...');
+  toast('Mounting the drive…');
   if (await chamar($('btMontar'), 'montar', $('letra').value)) toast('Drive mounted! Open File Explorer.');
 };
 $('btAbrir').onclick = () => api.abrirUnidade();
 $('btOutraConta').onclick = () => { qrPedido = false; api.pararReconexao(); };
-$('btWinfsp').onclick = async () => { toast('Installing WinFsp... confirm the Windows prompt.'); if (await chamar($('btWinfsp'), 'instalarWinfsp')) toast('WinFsp installed! The drive now accepts files of any size.'); };
+$('btWinfsp').onclick = async () => { toast('Installing WinFsp… confirm the Windows prompt.'); if (await chamar($('btWinfsp'), 'instalarWinfsp')) toast('WinFsp installed!'); };
 $('btDesmontar').onclick = () => chamar($('btDesmontar'), 'desmontar');
 $('letra').addEventListener('focus', () => api.letras());
 
-let pastaCacheEscolhida; // undefined = unchanged; '' = default
+// ---------- Auto Backup ----------
+let backupDraftDirty = false;
+let backupExclusions = [];
+let backupFoldersSig = '';
+
+const quando = (t) => (t ? new Date(t).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' }) : '');
+
+function syncBackupScheduleFields() {
+  const daily = $('backupMode').value === 'daily';
+  $('backupIntervalWrap').classList.toggle('oculto', daily);
+  $('backupTimeWrap').classList.toggle('oculto', !daily);
+}
+
+function renderExclusionChips() {
+  const box = $('backupExclChips');
+  if (!backupExclusions.length) {
+    box.innerHTML = '<span class="vazio">No custom exclusions.</span>';
+    return;
+  }
+  box.innerHTML = '';
+  backupExclusions.forEach((pattern, idx) => {
+    const chip = document.createElement('span');
+    chip.className = 'excl-chip';
+    chip.innerHTML = '<span></span><button type="button" aria-label="Remove exclusion">×</button>';
+    chip.querySelector('span').textContent = pattern;
+    chip.querySelector('button').onclick = () => {
+      backupExclusions.splice(idx, 1);
+      backupDraftDirty = true;
+      renderExclusionChips();
+    };
+    box.appendChild(chip);
+  });
+}
+
+function renderBackupFolders(list) {
+  const sig = JSON.stringify(list || []);
+  if (sig === backupFoldersSig) return;
+  backupFoldersSig = sig;
+  const el = $('backupFoldersList');
+  if (!list || !list.length) {
+    el.innerHTML = '<p class="vazio">No folders selected yet. Click Add folder to begin.</p>';
+    return;
+  }
+  el.innerHTML = '';
+  for (const f of list) {
+    const row = document.createElement('div');
+    row.className = 'folder-row';
+    const meta = f.error ? `Error: ${f.error}`
+      : f.lastRunAt ? `${f.files} scanned · ${f.skipped} skipped · ${quando(f.lastRunAt)}`
+      : 'Waiting for first backup';
+    row.innerHTML = '<div class="folder-row-info"><b></b><small></small><small class="meta"></small></div><button class="sec sm" type="button">Remove</button>';
+    row.querySelector('b').textContent = f.name || f.path;
+    row.querySelectorAll('small')[0].textContent = f.path;
+    row.querySelector('.meta').textContent = meta;
+    row.querySelector('button').onclick = async () => {
+      if (await chamar(row.querySelector('button'), 'backupRemoveFolder', f.path)) toast('Folder removed from Auto Backup.');
+    };
+    el.appendChild(row);
+  }
+}
+
+function renderBackup(bk) {
+  if (!bk) return;
+  const running = !!bk.running;
+  const sess = bk.session || { scanned: 0, uploaded: 0, skipped: 0, failed: 0, totalBytes: 0, doneBytes: 0, currentFile: '', errors: [] };
+  const pct = sess.totalBytes ? Math.min(100, Math.round((sess.doneBytes / sess.totalBytes) * 100)) : (running ? 12 : 0);
+
+  // Drive compact strip
+  $('driveBackupBadge').textContent = running ? `Running ${pct}%` : (bk.enabled ? 'On' : 'Off');
+  $('driveBackupSub').textContent = running
+    ? `Backing up ${sess.currentFile || 'files…'} (${sess.uploaded} uploaded)`
+    : !bk.folders.length ? 'Select local folders to back up automatically to Telegram.'
+    : bk.lastRunAt ? `${bk.folders.length} folder(s) · Last run ${quando(bk.lastRunAt)}${bk.nextRunAt ? ` · Next ${quando(bk.nextRunAt)}` : ''}`
+    : `${bk.folders.length} folder(s) ready · Not backed up yet`;
+  $('driveBackupProgWrap').classList.toggle('oculto', !running);
+  $('driveBackupFill').style.width = `${pct}%`;
+  $('btDriveBackupNow').disabled = running;
+
+  // Dedicated Auto Backup screen
+  if (document.activeElement !== $('optBackupEnabled')) $('optBackupEnabled').checked = !!bk.enabled;
+  $('btBackupRun').classList.toggle('oculto', running);
+  $('btBackupCancel').classList.toggle('oculto', !running);
+  $('backupStatusTxt').textContent = running ? `Backing up… ${pct}%` : (bk.lastRunAt ? `Last backup: ${quando(bk.lastRunAt)}` : 'Ready');
+  $('backupNextTxt').textContent = running
+    ? `${fmt(sess.doneBytes)} of ${fmt(sess.totalBytes)}`
+    : !bk.enabled ? 'Automatic backup is off.'
+    : !bk.folders.length ? 'Add at least one folder below.'
+    : bk.nextRunAt ? `Next scheduled backup: ${quando(Math.max(bk.nextRunAt, Date.now()))}` : '';
+  $('bkScanned').textContent = String(sess.scanned || 0);
+  $('bkUploaded').textContent = String(sess.uploaded || 0);
+  $('bkSkipped').textContent = String(sess.skipped || 0);
+  $('bkFailed').textContent = String(sess.failed || 0);
+  $('backupBarWrap').classList.toggle('oculto', !running);
+  $('backupBarFill').style.width = `${pct}%`;
+  $('backupCurrentFile').classList.toggle('oculto', !running || !sess.currentFile);
+  $('backupCurrentFile').textContent = sess.currentFile ? `Current: ${sess.currentFile}` : '';
+
+  const errBox = $('backupErrors');
+  const errs = sess.errors || [];
+  errBox.classList.toggle('oculto', !errs.length);
+  if (errs.length) {
+    errBox.innerHTML = '';
+    for (const msg of errs) {
+      const line = document.createElement('div');
+      line.textContent = msg;
+      errBox.appendChild(line);
+    }
+  }
+
+  renderBackupFolders(bk.folderInfo || []);
+
+  if (!backupDraftDirty) {
+    $('backupMode').value = bk.mode === 'daily' ? 'daily' : 'interval';
+    const bi = $('backupInterval');
+    if (![...bi.options].some((o) => Number(o.value) === Number(bk.intervalMin))) {
+      bi.add(new Option(`${bk.intervalMin} minutes`, String(bk.intervalMin)));
+    }
+    bi.value = String(bk.intervalMin || 60);
+    $('backupTime').value = bk.dailyTime || '03:00';
+    $('backupVersioning').value = bk.versioning === 'keep' ? 'keep' : 'replace';
+    $('backupMaxSize').value = String(bk.maxFileSizeMB || 0);
+    $('backupExcludeHidden').checked = bk.excludeHidden !== false;
+    backupExclusions = Array.isArray(bk.exclusions) ? bk.exclusions.slice() : [];
+    renderExclusionChips();
+    syncBackupScheduleFields();
+  }
+}
+
+$('optBackupEnabled').onchange = async () => {
+  if (await chamar(null, 'backupSaveConfig', { enabled: $('optBackupEnabled').checked })) {
+    toast($('optBackupEnabled').checked ? 'Auto Backup enabled.' : 'Auto Backup paused.');
+  }
+};
+$('btBackupAddFolder').onclick = async () => {
+  const r = await chamar($('btBackupAddFolder'), 'backupPickFolder');
+  if (r) toast('Folder added to Auto Backup.');
+};
+$('btBackupRun').onclick = async () => {
+  if (await chamar($('btBackupRun'), 'backupStart')) toast('Auto Backup started.');
+};
+$('btBackupCancel').onclick = () => chamar($('btBackupCancel'), 'backupCancel');
+for (const id of ['backupMode', 'backupInterval', 'backupTime', 'backupVersioning', 'backupMaxSize', 'backupExcludeHidden']) {
+  $(id).addEventListener('input', () => { backupDraftDirty = true; syncBackupScheduleFields(); });
+}
+const addExclusion = () => {
+  const v = $('backupExclInput').value.trim();
+  if (!v) return;
+  if (!backupExclusions.some((x) => x.toLowerCase() === v.toLowerCase())) {
+    backupExclusions.push(v);
+    backupDraftDirty = true;
+    renderExclusionChips();
+  }
+  $('backupExclInput').value = '';
+};
+$('btBackupAddExcl').onclick = addExclusion;
+$('backupExclInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addExclusion(); } });
+$('btBackupSave').onclick = async () => {
+  const patch = {
+    enabled: $('optBackupEnabled').checked,
+    mode: $('backupMode').value,
+    intervalMin: Number($('backupInterval').value) || 60,
+    dailyTime: $('backupTime').value || '03:00',
+    versioning: $('backupVersioning').value === 'keep' ? 'keep' : 'replace',
+    maxFileSizeMB: Math.max(0, Number($('backupMaxSize').value) || 0),
+    excludeHidden: $('backupExcludeHidden').checked,
+    exclusions: backupExclusions.slice(),
+  };
+  if (await chamar($('btBackupSave'), 'backupSaveConfig', patch)) {
+    backupDraftDirty = false;
+    toast('Backup settings saved.');
+  }
+};
+
+// ---------- options ----------
+let pastaCacheEscolhida;
 const modoEscolhido = () => (document.querySelector('input[name=modoEnvio]:checked') || {}).value || 'direto';
 const atualizaModo = () => $('lblCache').classList.toggle('oculto', modoEscolhido() !== 'cache');
 document.querySelectorAll('input[name=modoEnvio]').forEach((r) => r.addEventListener('change', atualizaModo));
+$('optTheme').onchange = () => switchTheme($('optTheme').value);
+
 async function carregarOpcoes() {
   const o = await chamar(null, 'opcoes');
   if (!o) return;
+  if (o.theme) applyTheme(o.theme);
   $('optAutoMount').checked = o.autoMount;
   $('optAutoStart').checked = o.autoStart;
   $('optCache').value = o.cacheSizeGB;
@@ -258,28 +510,36 @@ async function carregarOpcoes() {
 }
 $('btPastaCache').onclick = async () => {
   const p = await chamar($('btPastaCache'), 'escolherPastaCache');
-  if (p) { pastaCacheEscolhida = p; $('infoPastaCache').textContent = p + '  (click Save)'; }
+  if (p) { pastaCacheEscolhida = p; $('infoPastaCache').textContent = p + ' (click Save)'; }
 };
 $('btPastaPadrao').onclick = () => { pastaCacheEscolhida = ''; $('infoPastaCache').textContent = 'Default folder (click Save)'; };
 $('btSalvarOpc').onclick = async () => {
-  const o = { autoMount: $('optAutoMount').checked, autoStart: $('optAutoStart').checked, cacheSizeGB: Number($('optCache').value), miniaturas: $('optMiniaturas').checked, modoEnvio: modoEscolhido(), cachePreviasMB: Number($('optPrevias').value) };
+  const o = {
+    theme: $('optTheme').value,
+    autoMount: $('optAutoMount').checked,
+    autoStart: $('optAutoStart').checked,
+    cacheSizeGB: Number($('optCache').value),
+    miniaturas: $('optMiniaturas').checked,
+    modoEnvio: modoEscolhido(),
+    cachePreviasMB: Number($('optPrevias').value),
+  };
   if (pastaCacheEscolhida !== undefined) o.pastaCache = pastaCacheEscolhida;
   const r = await chamar($('btSalvarOpc'), 'salvarOpcoes', o);
   if (!r) return;
   pastaCacheEscolhida = undefined;
-  toast(r.remontar === 'feito' ? 'Options saved. The drive was remounted with the new mode.' : r.remontar === 'depois' ? 'Options saved. The new mode applies when the uploads finish and the drive is mounted again.' : 'Options saved.');
+  toast(r.remontar === 'feito' ? 'Options saved. Drive remounted.' : r.remontar === 'depois' ? 'Options saved. Mode applies after current uploads.' : 'Options saved.');
   carregarOpcoes();
 };
 
-// ---------- Telegram app key (api_id / api_hash) ----------
+// ---------- Telegram app key ----------
 function renderChave(k) {
   if (!k) return;
   $('chaveStatus').textContent = k.source === 'user' ? `Using your own key (api_id ${k.apiId}).`
     : k.source === 'builtin' ? `Using the key built into this copy (api_id ${k.apiId}).`
-    : 'No app key yet: enter your own below to be able to sign in.';
+    : 'No app key yet: enter your own below to sign in.';
   $('chaveIntro').textContent = k.source === 'none'
-    ? 'This build does not include an app key. Register your own at my.telegram.org (API development tools) and paste api_id and api_hash below.'
-    : 'Telecloudx talks to Telegram with an app key (api_id and api_hash) registered at my.telegram.org. This build ships with one; you can use your own instead.';
+    ? 'This build does not include an app key. Register your own at my.telegram.org and paste api_id and api_hash below.'
+    : 'Telecloudx talks to Telegram using an api_id and api_hash registered at my.telegram.org.';
   $('chaveDetalhes').open = k.source !== 'builtin';
   $('btLimparChave').disabled = k.source !== 'user';
 }
@@ -288,16 +548,14 @@ async function salvarChave(idEl, hashEl, botao, primeiraVez) {
   const id = $(idEl).value.trim();
   const hash = $(hashEl).value.trim();
   if (!id || !hash) return toast('Fill in both api_id and api_hash.', true);
-  if (!primeiraVez && !confirm('Save this app key? If you are signed in, you will be signed out and will have to scan the QR code again.')) return;
+  if (!primeiraVez && !confirm('Save this app key? If you are signed in, you will be signed out.')) return;
   const cartao = $(idEl).closest('.cartao');
   const erroEl = cartao && cartao.querySelector('.erro-inline');
   if (erroEl) erroEl.classList.add('oculto');
   const rotulo = botao && botao.textContent;
-  if (primeiraVez && botao) { botao.disabled = true; botao.textContent = 'Checking with Telegram...'; }
+  if (primeiraVez && botao) { botao.disabled = true; botao.textContent = 'Checking with Telegram…'; }
   try {
     if (primeiraVez) {
-      // Ask Telegram first: a wrong key would otherwise leave the user staring at a QR code
-      // that never loads, with no hint about what is wrong.
       const r = await api.validarChaveApi(id, hash);
       if (!r.ok) {
         if (erroEl) { erroEl.textContent = r.error; erroEl.classList.remove('oculto'); }
@@ -309,9 +567,10 @@ async function salvarChave(idEl, hashEl, botao, primeiraVez) {
       $(idEl).value = ''; $(hashEl).value = '';
       toast('App key accepted. Scan the QR code to sign in.');
       editandoChave = false;
-      telaAtual = 'unidade';       // the drive screen now shows the QR code
-      qrPedido = false;            // let the QR code start on the next update
-      carregarOpcoes(); recarregarEstado();
+      telaAtual = 'unidade';
+      qrPedido = false;
+      carregarOpcoes();
+      recarregarEstado();
     }
   } finally {
     if (primeiraVez && botao) { botao.disabled = false; if (rotulo) botao.textContent = rotulo; }
@@ -322,10 +581,11 @@ $('btSalvarChaveLogin').onclick = () => salvarChave('apiIdLogin', 'apiHashLogin'
 $('btTrocarChave').onclick = () => { editandoChave = true; recarregarEstado(); };
 $('btCancelarChave').onclick = () => { editandoChave = false; qrPedido = false; recarregarEstado(); };
 $('btLimparChave').onclick = async () => {
-  if (!confirm('Go back to the key built into this copy? You will be signed out if you are logged in.')) return;
+  if (!confirm('Go back to the built-in app key? You will be signed out if logged in.')) return;
   if (await chamar($('btLimparChave'), 'limparChaveApi')) {
     toast('Back to the built-in key.');
-    carregarOpcoes(); recarregarEstado();
+    carregarOpcoes();
+    recarregarEstado();
   }
 };
 
@@ -337,25 +597,25 @@ function renderCifra(c) {
   $('cifraAtiva').classList.toggle('oculto', !(c.existe && c.desbloqueada));
   if (document.activeElement !== $('optCifrar')) $('optCifrar').checked = c.ligado;
   $('cifraStatus').textContent = !c.existe ? 'Off.'
-    : c.precisaSenha ? 'This account has encrypted files. Enter the password to open them on this computer.'
-    : c.ligado ? '🔒 On: the next uploaded files are encrypted.' : 'Off for the next uploads (files already encrypted still open).';
+    : c.precisaSenha ? 'Encrypted files detected. Enter your password to unlock them.'
+    : c.ligado ? 'On: new uploads are encrypted locally with AES-256.' : 'Off for new uploads (existing encrypted files still open).';
 }
 const limpaSenhas = () => ['cifraSenha1', 'cifraSenha2', 'cifraSenhaDesbloq', 'cifraAtual', 'cifraNova1', 'cifraNova2'].forEach((id) => { $(id).value = ''; });
 $('btCifraLigar').onclick = async () => {
   if ($('cifraSenha1').value.length < 6) return toast('The password must be at least 6 characters.', true);
-  if ($('cifraSenha1').value !== $('cifraSenha2').value) return toast('The two passwords are not the same.', true);
-  if (!confirm('Write this password down somewhere safe. If you forget it, nobody can open the encrypted files. Turn on encryption?')) return;
+  if ($('cifraSenha1').value !== $('cifraSenha2').value) return toast('The two passwords do not match.', true);
+  if (!confirm('Store this password safely. Without it encrypted files cannot be recovered. Turn on encryption?')) return;
   if (await chamar($('btCifraLigar'), 'cifraLigar', $('cifraSenha1').value)) { limpaSenhas(); toast('Encryption on.'); }
 };
 $('btCifraDesbloq').onclick = async () => {
-  if (await chamar($('btCifraDesbloq'), 'cifraDesbloquear', $('cifraSenhaDesbloq').value)) { limpaSenhas(); toast('Password accepted: the encrypted files open here now.'); }
+  if (await chamar($('btCifraDesbloq'), 'cifraDesbloquear', $('cifraSenhaDesbloq').value)) { limpaSenhas(); toast('Encryption unlocked.'); }
 };
 $('optCifrar').onchange = async () => {
   const r = await chamar(null, $('optCifrar').checked ? 'cifraLigar' : 'cifraDesligar', '');
-  if (r) toast($('optCifrar').checked ? 'The next files will be encrypted.' : 'Encryption off for the next uploads.');
+  if (r) toast($('optCifrar').checked ? 'New files will be encrypted.' : 'Encryption off for new uploads.');
 };
 $('btCifraTrocar').onclick = async () => {
-  if ($('cifraNova1').value !== $('cifraNova2').value) return toast('The two new passwords are not the same.', true);
+  if ($('cifraNova1').value !== $('cifraNova2').value) return toast('The two new passwords do not match.', true);
   if (await chamar($('btCifraTrocar'), 'cifraTrocar', $('cifraAtual').value, $('cifraNova1').value)) { limpaSenhas(); toast('Password changed.'); }
 };
 $('btBackup').onclick = async () => { if (await chamar($('btBackup'), 'backup')) toast('Index saved to the channel.'); };
@@ -370,21 +630,20 @@ $('btCopyLog').onclick = async () => {
 };
 $('btLimparPrevias').onclick = async () => { if (await chamar($('btLimparPrevias'), 'limparPrevias')) toast('Read cache cleared.'); };
 $('btSair').onclick = async () => {
-  if (!confirm('Sign out? The drive will be unmounted. The files stay in the Telegram channel.')) return;
+  if (!confirm('Sign out? The drive will be unmounted. Your files stay in the Telegram channel.')) return;
   await chamar($('btSair'), 'sair');
 };
 
 // ---------- sync ----------
 let conversas = null;
-const quando = (t) => (t ? new Date(t).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' }) : '');
 function renderSync(sy) {
   if (!sy) return;
   const st = $('syncStatus');
   if (sy.rodando) {
     const p = sy.progresso;
-    st.textContent = p ? `Syncing "${p.conversa}"... ${p.vistos} checked, ${p.novos} new` : 'Syncing...';
+    st.textContent = p ? `Syncing "${p.conversa}"… ${p.vistos} checked, ${p.novos} new` : 'Syncing…';
   } else if (sy.ultimo) st.textContent = `Last sync: ${quando(sy.ultimo)} · ${sy.marcadas} chat(s) selected`;
-  else st.textContent = sy.marcadas ? `${sy.marcadas} chat(s) selected. Click Sync now.` : 'Not synced yet. Select the chats below and click Sync now.';
+  else st.textContent = sy.marcadas ? `${sy.marcadas} chat(s) selected. Click Sync now.` : 'Not synced yet. Select chats below and click Sync now.';
   $('syncBarra').classList.toggle('oculto', !sy.rodando);
   $('btSincronizar').disabled = !!sy.rodando;
   if (document.activeElement !== $('optSyncAuto')) $('optSyncAuto').checked = sy.auto;
@@ -396,7 +655,7 @@ function renderSync(sy) {
     $('syncHorario').value = sy.horario;
     atualizaAgenda();
   }
-  $('syncProxima').textContent = !sy.auto ? 'Automatic sync is off.' : !sy.marcadas ? 'Select at least one chat for automatic sync to work.' : sy.proxima ? `Next sync: ${quando(Math.max(sy.proxima, Date.now()))}` : '';
+  $('syncProxima').textContent = !sy.auto ? 'Automatic sync is off.' : !sy.marcadas ? 'Select at least one chat for automatic sync.' : sy.proxima ? `Next sync: ${quando(Math.max(sy.proxima, Date.now()))}` : '';
   desenharPastas(sy.pastas || []);
 }
 let pastasAssin = '';
@@ -411,20 +670,20 @@ function desenharPastas(lista) {
     const row = document.createElement('div');
     row.className = 'conv';
     row.innerHTML = '<span class="t"></span><span class="tag"></span>';
-    row.querySelector('.t').textContent = p.path.slice(1) + (p.title && p.title !== p.path.slice(1) ? `  (channel "${p.title}")` : '');
-    row.querySelector('.tag').textContent = p.apagado ? 'channel deleted on Telegram' : p.off ? 'out of the drive' : `${p.arquivos} file(s) · synced`;
+    row.querySelector('.t').textContent = p.path.slice(1) + (p.title && p.title !== p.path.slice(1) ? ` (channel "${p.title}")` : '');
+    row.querySelector('.tag').textContent = p.apagado ? 'deleted on Telegram' : p.off ? 'out of drive' : `${p.arquivos} file(s)`;
     if (p.off && !p.apagado) {
       const b = document.createElement('button');
-      b.className = 'sec'; b.textContent = 'Bring back';
-      b.onclick = async () => { if (await chamar(b, 'reativarPasta', p.chave)) toast('Folder back in the drive. The files show up as they load.'); };
+      b.className = 'sec'; b.type = 'button'; b.textContent = 'Bring back';
+      b.onclick = async () => { if (await chamar(b, 'reativarPasta', p.chave)) toast('Folder restored.'); };
       row.appendChild(b);
     }
     if (p.off || p.apagado) {
       const f = document.createElement('button');
-      f.className = 'sec'; f.textContent = 'Remove from list';
+      f.className = 'sec'; f.type = 'button'; f.textContent = 'Remove';
       f.onclick = async () => {
-        if (!confirm(`Remove "${p.path.slice(1)}" from this list? The Telegram channel is not touched: if it still exists with files, they stay there.`)) return;
-        if (await chamar(f, 'esquecerPasta', p.chave)) toast('Removed from the list.');
+        if (!confirm(`Remove "${p.path.slice(1)}" from this list? The Telegram channel is not touched.`)) return;
+        if (await chamar(f, 'esquecerPasta', p.chave)) toast('Removed from list.');
       };
       row.appendChild(f);
     }
@@ -436,9 +695,9 @@ function desenharConversas() {
   const lista = $('listaConv');
   const f = $('filtroConv').value.trim().toLowerCase();
   lista.innerHTML = '';
-  const mostrar = conversas.filter((c) => !f || c.title.toLowerCase().includes(f));
-  if (!mostrar.length) { lista.innerHTML = '<p class="vazio">No chats found.</p>'; return; }
-  for (const c of mostrar) {
+  const mostrarLista = conversas.filter((c) => !f || c.title.toLowerCase().includes(f));
+  if (!mostrarLista.length) { lista.innerHTML = '<p class="vazio">No chats found.</p>'; return; }
+  for (const c of mostrarLista) {
     const el = document.createElement('label');
     el.className = 'conv';
     el.innerHTML = '<input type="checkbox"><span class="t"></span><span class="tag"></span>';
@@ -450,7 +709,7 @@ function desenharConversas() {
   }
 }
 async function carregarConversas() {
-  $('listaConv').innerHTML = '<p class="vazio">Loading your chats...</p>';
+  $('listaConv').innerHTML = '<p class="vazio">Loading your chats…</p>';
   const r = await chamar(null, 'conversas');
   if (!r) { $('listaConv').innerHTML = '<p class="vazio">Could not load the chats.</p>'; return; }
   conversas = r;
@@ -475,19 +734,17 @@ $('btSalvarAgenda').onclick = async () => {
 $('btSincronizar').onclick = async () => {
   if (conversas && !(await chamar($('btSincronizar'), 'salvarSync', { conversas: escolha() }))) return;
   if (conversas && !conversas.some((c) => c.on)) return toast('Select at least one chat.', true);
-  if (await chamar($('btSincronizar'), 'sincronizar')) toast('Syncing... the files show up in the Telegram folder of the drive.');
+  if (await chamar($('btSincronizar'), 'sincronizar')) toast('Syncing… files appear in the Telegram folder.');
 };
 $('btBuscar').onclick = async () => {
   const r = await chamar($('btBuscar'), 'buscarMudancas');
-  if (r !== null) toast(r === true ? 'Changes from the other computer applied.' : 'Everything is already the same.');
+  if (r !== null) toast(r === true ? 'Changes from the other computer applied.' : 'Everything is already up to date.');
 };
 
 api.aoMudarEstado(render);
 chamar(null, 'estado').then((s) => s && render(s));
 
-// --- newer version banner --------------------------------------------------------------------
-// The main process asks GitHub at most once a day and answers with { disponivel, versao, url }.
-// Nothing is downloaded automatically: the user gets a link to the release page.
+// --- newer version banner ---
 function mostrarAtualizacao(r) {
   const caixa = $('avisoAtualizacao');
   if (!caixa || !r || !r.disponivel) return;
@@ -511,5 +768,5 @@ $('btIgnorarAtualizacao').onclick = async () => {
 };
 checarAtualizacao();
 
-// Used by build/verify-login-flow.js, which loads this page in a hidden window.
+// Used by build/verify-login-flow.js and build/verify-update-banner.js
 export { render, salvarChave, checarAtualizacao };

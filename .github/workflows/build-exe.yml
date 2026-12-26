@@ -90,7 +90,8 @@ jobs:
             'test/test-icones.js',
             'test/test-parent-folder.js',
             'test/test-atualizacao.js',
-            'test/test-cancel.js'
+            'test/test-cancel.js',
+            'test/test-backup.js'
           )
           foreach ($t in $tests) {
             node $t

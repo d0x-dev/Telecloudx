@@ -32,6 +32,15 @@ const checks = {
   'ipc cancelarTransferencia': /ipcMain\.handle\('cancelarTransferencia'/.test(main),
   'preload exposes cancel fn': /cancelarTransferencia:/.test(preload),
   'stub-preload knows cancel fn': stub.includes('cancelarTransferencia'),
+  'ipc backupSaveConfig': /ipcMain\.handle\('backupSaveConfig'/.test(main),
+  'ipc backupPickFolder': /ipcMain\.handle\('backupPickFolder'/.test(main),
+  'ipc backupStart': /ipcMain\.handle\('backupStart'/.test(main),
+  'ipc setTheme': /ipcMain\.handle\('setTheme'/.test(main),
+  'preload exposes backup & theme fns': ['backupSaveConfig:', 'backupPickFolder:', 'backupStart:', 'backupCancel:', 'setTheme:']
+    .every((k) => preload.includes(k)),
+  'stub-preload knows backup & theme fns': ['backupSaveConfig', 'backupPickFolder', 'backupStart', 'backupCancel', 'setTheme']
+    .every((k) => stub.includes(k)),
+  'no yellow beta banner': !/aviso beta/.test(html) && !/ffd60a|ffc94d|f7e38d/i.test(fs.readFileSync(path.join(root, 'renderer', 'style.css'), 'utf8')),
   'preload exposes update fns': ['verificarAtualizacao:', 'ignorarAtualizacao:', 'abrirAtualizacao:']
     .every((k) => preload.includes(k)),
   'stub-preload knows update fns': ['verificarAtualizacao', 'ignorarAtualizacao', 'abrirAtualizacao']
